@@ -3,10 +3,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Tạo key WSP"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tạo key Win Pro"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#07131f"><meta name="robots" content="noindex,nofollow">
 <link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest">
-<title>Tạo key WinStudioPro</title>
+<title>Tạo key Win Pro 2027</title>
 <!--
   WinStudioPro — TRANG TẠO KEY TRÊN ĐIỆN THOẠI (iPhone / Android). Trang này KHÔNG chứa khoá: khoá điện thoại được nạp 1 lần
   bằng "mã nạp khoá" (công cụ tạo key trên máy tính → 📱 Điện thoại), mã này đã mã hoá bằng mật khẩu của admin
@@ -46,7 +46,7 @@ button:active{transform:scale(.98)}
 .badge{display:inline-block;font-size:12px;border:1px solid #6a5a2a;color:#ffd27a;border-radius:8px;padding:2px 7px}
 section[hidden]{display:none}
 </style></head><body>
-<h1><img src="icon.png" alt="">Tạo key WinStudioPro<span class="sp"></span><button class="small" id="lockBtn" hidden>🔒 Khoá</button></h1>
+<h1><img src="icon.png" alt="">Tạo key Win Pro 2027<span class="sp"></span><button class="small" id="lockBtn" hidden>🔒 Khoá</button></h1>
 
 <!-- 1. Nạp khoá lần đầu -->
 <section id="vSetup" hidden>
@@ -82,13 +82,15 @@ section[hidden]{display:none}
     <span class="lb">Loại key</span>
     <div class="g2"><button data-t="trial" class="on">Dùng thử</button><button data-t="perm">Vĩnh viễn</button></div>
     <div class="days" id="days"><button data-d="1">1</button><button data-d="3">3</button><button data-d="7" class="on">7</button><button data-d="15">15</button><button data-d="30">30</button></div>
+    <span class="lb">Dùng cho</span>
+    <div class="days" style="grid-template-columns:1fr 1fr;margin-top:0"><button data-pm="combo" class="on">✓ Combo cả 3</button><button data-pm="live">Win Live</button><button data-pm="studio">Win Studio</button><button data-pm="video">Win Video</button></div>
+    <p class="hint" id="pmTil" style="margin:6px 0 0"></p>
     <span class="lb">Tên khách · SĐT (không bắt buộc)</span>
     <div class="g2"><input id="name" maxlength="40" placeholder="Tên khách"><input id="phone" maxlength="15" placeholder="SĐT" inputmode="tel"></div>
     <button class="go" id="go">Tạo và chép key</button>
     <div class="msg" id="msg"></div>
     <div class="key" id="out" hidden></div>
     <button class="again" id="again" hidden>📋 Chép lại key</button>
-    <p class="hint"><span class="badge">Lưu ý</span> Key tạo trên điện thoại chỉ dùng được với app WinStudioPro <b>2.0.11 trở lên</b>.</p>
   </div>
   <div class="card list">
     <div class="hd"><b>Key đã tạo trên điện thoại</b><button class="small" id="export">⇪ Gửi sổ về máy tính</button></div>
@@ -156,7 +158,10 @@ function enterMain() { show('vMain'); poke(); renderList(); }
 
 // ── tạo key (cùng dạng với công cụ trên máy tính) ──
 const MID = /^WSP-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/;
-const typeText = (t, d) => (t === 'perm' ? 'Vĩnh viễn' : 'Thử ' + d + ' ngày');
+const typeText = (t, d, pm) => (t === 'perm' ? 'Vĩnh viễn' : 'Thử ' + d + ' ngày') + (pm ? ' · ' + pm.map(x => TEN_PM[x]).join(' + ') : '');
+const TEN_PM = { live: 'Live', studio: 'Studio', video: 'Video' }, TEN_NUT = { combo: 'Combo cả 3', live: 'Win Live', studio: 'Win Studio', video: 'Win Video' }; let chon = 'combo';   // 1 trong 3 hoặc cả 3
+function syncPm() { document.querySelectorAll('[data-pm]').forEach(b => { const on = b.dataset.pm === chon; b.classList.toggle('on', on); b.textContent = (on ? '✓ ' : '') + TEN_NUT[b.dataset.pm]; }); $('pmTil').textContent = { combo: 'Mở được cả 3. Khách cần Win Live 2.0.11, Win Studio 1.0.0, Win Video 1.6.0 trở lên', live: 'Khách cần Win Live 2.0.45 trở lên', studio: 'Khách cần Win Studio 1.0.0 trở lên', video: 'Khách cần Win Video 1.6.0 trở lên' }[chon]; }
+document.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => { chon = b.dataset.pm; syncPm(); }); syncPm();
 const nameInKey = (name, phone) => (phone ? (name ? name + ' - ' : '') + phone : name).slice(0, 60);
 document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { type = b.dataset.t; document.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x === b)); $('days').hidden = type !== 'trial'; });
 document.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { days = +b.dataset.d; document.querySelectorAll('[data-d]').forEach(x => x.classList.toggle('on', x === b)); });
@@ -166,16 +171,18 @@ const readLog = () => { try { const a = JSON.parse(store.get(LS_LOG) || '[]'); r
 $('go').onclick = async () => {
   if (!signKey) return lock();
   const mid = $('mid').value.toUpperCase().replace(/\s+/g, '');
+  if (/^WVP-/.test(mid)) return say('msg', 'Mã WVP-… là Win Video bản cũ: tạo key trên máy tính, hoặc nhờ khách cập nhật Win Video rồi gửi mã WSP-…');
   if (!MID.test(mid)) return say('msg', 'Mã máy không đúng dạng WSP-XXXX-XXXX-XXXX');
   const name = $('name').value.trim().slice(0, 40), phone = $('phone').value.replace(/[^\d+]/g, '').slice(0, 15);
-  const o = { v: 1, m: mid, t: type, iat: Date.now(), n: nameInKey(name, phone), s: 'p' }; if (type === 'trial') o.d = days;
+  const pm = chon === 'combo' ? null : [chon];
+  const o = { v: pm ? 2 : 1, m: mid, t: type, iat: Date.now(), n: nameInKey(name, phone), s: 'p' }; if (pm) o.pm = pm; if (type === 'trial') o.d = days;
   const payload = b64u(enc.encode(JSON.stringify(o)));
   const sig = await crypto.subtle.sign({ name: 'Ed25519' }, signKey, enc.encode(payload));
   const key = 'WSP-KEY-' + payload + '.' + b64u(sig);
-  const log = readLog(); log.push({ time: new Date().toLocaleString('vi-VN'), mid, loai: typeText(type, days), name, phone, key }); store.set(LS_LOG, JSON.stringify(log.slice(-500)));
+  const log = readLog(); log.push({ time: new Date().toLocaleString('vi-VN'), mid, loai: typeText(type, days, pm), name, phone, key }); store.set(LS_LOG, JSON.stringify(log.slice(-500)));
   $('out').textContent = key; $('out').hidden = false; $('again').hidden = false;
   const ok = await copy(key);
-  say('msg', '✓ Đã tạo key ' + (type === 'perm' ? 'VĨNH VIỄN' : 'THỬ ' + days + ' NGÀY') + (ok ? ' và chép sẵn — mở Zalo dán gửi khách.' : ' — chạm “Chép lại key” để chép.'), true);
+  say('msg', '✓ Đã tạo key ' + (type === 'perm' ? 'VĨNH VIỄN' : 'THỬ ' + days + ' NGÀY') + ' cho ' + TEN_NUT[chon] + (ok ? ' và chép sẵn — mở Zalo dán gửi khách.' : ' — chạm “Chép lại key” để chép.'), true);
   renderList();
 };
 $('again').onclick = async () => { if (await copy($('out').textContent)) { $('again').textContent = '✓ Đã chép — dán gửi khách'; setTimeout(() => $('again').textContent = '📋 Chép lại key', 1500); } };
