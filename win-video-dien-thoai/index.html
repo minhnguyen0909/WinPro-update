@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>Win Video Pro 2027</title>
+    <meta name="theme-color" content="#4b2ba3" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Win Video" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <script>
+      // Gắn lúc chạy để công cụ dựng không đụng vào các tệp chép nguyên
+      for (const [rel, href] of [['stylesheet', 'fonts/fonts.css'], ['apple-touch-icon', 'icon.png'], ['icon', 'icon.png'], ['manifest', 'manifest.webmanifest']]) {
+        const l = document.createElement('link'); l.rel = rel; l.href = './' + href; document.head.append(l);
+      }
+    </script>
+    <script type="module" crossorigin src="./assets/index-NIQEBL9C.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Cy39HGjO.css">
+  </head>
+  <body>
+    <header><img id="logo" alt="" /><b id="tieuDe">Win Video Pro 2027</b><button id="veNha" hidden>Bài khác</button></header>
+    <main id="nha">
+      <p class="gioi">Làm video hát có lời chạy, ngay trên điện thoại.</p>
+      <button class="chinh to" id="taoMoi">Tạo video mới</button>
+      <button id="moMau">Thử với bài mẫu</button>
+      <button id="moBai">Mở bài từ máy tính</button>
+      <div id="dangLam" hidden><h3>Bài đang làm</h3><button class="the" id="lamTiep"><span><b class="ten"></b><small></small></span></button></div>
+      <p class="nho">Bản thử. Nhạc, hình và video chỉ nằm trong máy này, không gửi đi đâu.</p>
+    </main>
+    <main id="lam" hidden>
+      <div id="khung"><canvas id="hinh"></canvas></div>
+      <div id="phat"><button id="nutPhat" aria-label="Phát"></button><span id="gio">0:00</span><input type="range" id="tua" min="0" max="1" step="0.01" value="0" aria-label="Vị trí bài hát" /><span id="dai">0:00</span></div>
+      <section id="noiDung"></section>
+    </main>
+    <nav id="muc" hidden></nav>
+    <div id="phu" hidden></div>
+    <p id="bao" role="status" hidden></p>
+    <audio id="nhac" preload="auto" playsinline></audio>
+    <input type="file" id="chonTep" hidden />
+  </body>
+</html>
