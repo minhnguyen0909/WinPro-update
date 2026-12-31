@@ -11,7 +11,7 @@
   WinStudioPro — TRANG TẠO KEY TRÊN ĐIỆN THOẠI (iPhone / Android). Trang này KHÔNG chứa khoá: khoá điện thoại được nạp 1 lần
   bằng "mã nạp khoá" (công cụ tạo key trên máy tính → 📱 Điện thoại), mã này đã mã hoá bằng mật khẩu của admin
   (PBKDF2-SHA256 310 000 vòng + AES-256-GCM). Trang chỉ lưu mã đã mã hoá trong máy; mỗi lần mở phải nhập mật khẩu.
-  Chỉ gửi đi khi bấm nút, tới hộp thư Google của admin (mã ghép WSPGD1 lấy từ công cụ trên máy tính), ĐÃ MÃ HOÁ: "Gửi key về máy tính" gửi key và tên khách; "Bật thông báo" gửi địa chỉ nhận thông báo của điện thoại này; Duyệt / Bỏ qua khách đăng ký gửi lệnh cho máy tính. Key ký bằng Ed25519 (WebCrypto, iOS 17 trở lên) — app WinStudioPro 2.0.11 trở lên nhận.
+  Chỉ gửi đi khi bấm nút, tới hộp thư Google của admin (mã ghép WSPGD1 lấy từ công cụ trên máy tính), ĐÃ MÃ HOÁ: "Gửi key về máy tính" gửi key và tên khách; "Bật thông báo" gửi địa chỉ nhận thông báo của điện thoại này; Duyệt / Bỏ qua khách đăng ký gửi lệnh cho máy tính (máy tính tắt thì tự tạo key ở đây rồi gửi key về). Key ký bằng Ed25519 (WebCrypto, iOS 17 trở lên) — app WinStudioPro 2.0.11 trở lên nhận.
 -->
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -143,7 +143,7 @@ section[hidden]{display:none}
   </div>
 </section>
 
-<p class="ban">Bản web 31/12/2026 lần 6 · 10 phần mềm</p>
+<p class="ban">Bản web 31/12/2026 lần 7 · 10 phần mềm</p>
 
 <script>
 'use strict';
@@ -157,7 +157,7 @@ const enc = new TextEncoder();
 const b64u = buf => { let s = ''; for (const b of new Uint8Array(buf)) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } } };
-let kh = null, khCho = {}, signKey = null, melKey = null, lockT = null, type = 'trial', days = 7;
+let kh = null, goi = null, khO = [], khCho = {}, khLy = {}, signKey = null, melKey = null, lockT = null, type = 'trial', days = 7;
 
 function show(v) { for (const id of ['vSetup', 'vLock', 'vMain']) $(id).hidden = id !== v; $('lockBtn').hidden = v !== 'vMain'; }
 function say(el, t, ok) { $(el).className = 'msg ' + (ok ? 'ok' : 'err'); $(el).textContent = t; }
@@ -182,7 +182,7 @@ async function openBlob(blob, pw) {
   return k;
 }
 function poke() { clearTimeout(lockT); lockT = setTimeout(lock, LOCK_MS); }
-function lock() { signKey = melKey = null; kh = null; khCho = {}; $('khDs').textContent = ''; $('khTil').textContent = ''; clearTimeout(lockT); $('pw2').value = ''; $('lockMsg').textContent = ''; show(store.get(LS_BLOB) ? 'vLock' : 'vSetup'); }
+function lock() { signKey = melKey = null; kh = goi = null; khO = []; khCho = {}; khLy = {}; $('khDs').textContent = ''; $('khTil').textContent = ''; clearTimeout(lockT); $('pw2').value = ''; $('lockMsg').textContent = ''; show(store.get(LS_BLOB) ? 'vLock' : 'vSetup'); }
 document.addEventListener('visibilitychange', () => { if (document.hidden && signKey) { clearTimeout(lockT); lockT = setTimeout(lock, LOCK_MS); } });
 ['click', 'input', 'touchstart'].forEach(e => document.addEventListener(e, () => { if (signKey) poke(); }, { passive: true }));
 
@@ -299,16 +299,19 @@ $('go').onclick = async () => {
   if (type === 'trial' && !(days >= 1 && days <= 365)) return say('msg', 'Số ngày dùng thử phải từ 1 đến 365');
   const mel = tick.has('melody'), pm = mel ? ['melody'] : laCombo() ? null : TAT_CA.filter(x => tick.has(x)), goi = GOI[type];   // đủ 3 Win Pro = key v1 như trước giờ
   if (goi && coPro()) return say('msg', 'Gói tháng chỉ dùng khi tick riêng nhóm Win Auto');
-  const o = { v: pm ? 2 : 1, m: mid, t: type === 'perm' ? 'perm' : 'trial', iat: Date.now(), n: nameInKey(name, phone), s: 'p' }; if (pm) o.pm = pm; if (goi) { o.d = goi[1]; o.g = goi[0]; } else if (type === 'trial') o.d = days;
-  const payload = b64u(enc.encode(JSON.stringify(mel ? { v: 1, sp: 'melody', m: mid, t: 'perm', iat: o.iat, s: 'p', n: o.n } : o)));
-  const sig = mel ? await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, melKey, enc.encode(payload)) : await crypto.subtle.sign({ name: 'Ed25519' }, signKey, enc.encode(payload));
-  const key = (mel ? 'WMEL' : 'WSP') + '-KEY-' + payload + '.' + b64u(sig);
-  const log = readLog(); log.push({ time: new Date().toLocaleString('vi-VN'), mid, loai: typeText(o.t, o.d, mel ? null : pm, o.g), name, phone, key, ...(ghiChuTin && { note: ghiChuTin }) }); store.set(LS_LOG, JSON.stringify(log.slice(-500)));
+  const key = await kyKey({ mid, name, phone, pm, mel, type, days, goi, note: ghiChuTin });
   $('out').textContent = key; $('out').hidden = false; $('again').hidden = false;
   const ok = await copy(key);
   say('msg', '✓ Đã tạo key ' + (type === 'perm' ? 'VĨNH VIỄN' : goi ? 'GÓI ' + goi[0] + ' THÁNG' : 'THỬ ' + days + ' NGÀY') + ' cho ' + (pm || PRO).map(x => TEN[x]).join(', ') + (ok ? ' và chép sẵn — mở Zalo dán gửi khách.' : ' — chạm “Chép lại key” để chép.'), true);
   renderList();
 };
+async function kyKey({ mid, name, phone, pm, mel, type, days, goi, note, dk }) {   // ký key rồi ghi vào sổ của điện thoại. dk: mã đăng ký web
+  const o = { v: pm ? 2 : 1, m: mid, t: type === 'perm' ? 'perm' : 'trial', iat: Date.now(), n: nameInKey(name, phone), s: 'p' }; if (pm) o.pm = pm; if (goi) { o.d = goi[1]; o.g = goi[0]; } else if (type === 'trial') o.d = days;
+  const payload = b64u(enc.encode(JSON.stringify(mel ? { v: 1, sp: 'melody', m: mid, t: 'perm', iat: o.iat, s: 'p', n: o.n } : o)));
+  const sig = mel ? await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, melKey, enc.encode(payload)) : await crypto.subtle.sign({ name: 'Ed25519' }, signKey, enc.encode(payload));
+  const key = (mel ? 'WMEL' : 'WSP') + '-KEY-' + payload + '.' + b64u(sig);
+  const log = readLog(); log.push({ time: new Date().toLocaleString('vi-VN'), mid, loai: typeText(o.t, o.d, mel ? null : pm, o.g), name, phone, key, ...(note && { note }), ...(dk && { dk }) }); store.set(LS_LOG, JSON.stringify(log.slice(-500))); return key;
+}
 $('again').onclick = async () => { if (await copy($('out').textContent)) { $('again').textContent = '✓ Đã chép — dán gửi khách'; setTimeout(() => $('again').textContent = '📋 Chép lại key', 1500); } };
 const noiDung = k => { try { return JSON.parse(new TextDecoder().decode(unb64u(String(k).replace(/^(WSP|WMEL)-KEY-/, '').split('.')[0]))) || {}; } catch { return {}; } };
 const bo = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
@@ -355,7 +358,8 @@ async function goiHop(m, o) {
 async function hopKhoa(m) {   // khoá gửi và khoá mã hoá, sinh từ mã ghép
   const goc = await crypto.subtle.importKey('raw', unb64u(m[2]), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), hm = async t => new Uint8Array(await crypto.subtle.sign('HMAC', goc, enc.encode(t)));
   const aes = await crypto.subtle.importKey('raw', await hm('ma-hoa'), 'AES-GCM', false, ['encrypt', 'decrypt']);
-  return { k: b64u(await hm('gui')), maDs: [...(await hm('dk-ds')).slice(0, 12)].map(x => x.toString(16).padStart(2, '0')).join(''), mo: async d => { const b = unb64u(d); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, aes, b.slice(12)))); }, dong: async (ma, o) => { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, enc.encode(JSON.stringify(o)))), b = new Uint8Array(12 + c.length); b.set(iv); b.set(c, 12); return [[...(await hm(ma)).slice(0, 12)].map(x => x.toString(16).padStart(2, '0')).join(''), b64u(b)]; } };
+  const ma12 = async t => [...(await hm(t)).slice(0, 12)].map(x => x.toString(16).padStart(2, '0')).join('');
+  return { k: b64u(await hm('gui')), maDs: await ma12('dk-ds'), maSo: await ma12('dk-so'), mo: async d => { const b = unb64u(d); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, aes, b.slice(12)))); }, dong: async (ma, o) => { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, enc.encode(JSON.stringify(o)))), b = new Uint8Array(12 + c.length); b.set(iv); b.set(c, 12); return [[...(await hm(ma)).slice(0, 12)].map(x => x.toString(16).padStart(2, '0')).join(''), b64u(b)]; } };
 }
 async function guiKey() {
   const m = tachGhep(store.get(LS_GHEP)); if (!m) { $('ghep').hidden = !$('ghep').hidden; return; }
@@ -369,7 +373,7 @@ async function guiKey() {
       await goiHop(m, { k, v: 'gui', ds });
       const da = new Set(lo.map(r => r.key)); store.set(LS_LOG, JSON.stringify(readLog().map(r => (da.has(r.key) ? { ...r, g: 1 } : r)))); renderList();
     }
-    say('guiMsg', '✓ Đã gửi ' + cho.length + ' key. Công cụ tạo key trên máy tính đang mở thì tự hiện sau khoảng 30 giây, đang tắt thì mở lên là nhận.', true);
+    say('guiMsg', '✓ Đã gửi ' + cho.length + ' key. Công cụ tạo key trên máy tính đang mở thì tự hiện sau khoảng 15 giây, đang tắt thì mở lên là nhận.', true);
   } catch (e) { say('guiMsg', e.message); if (/ghép lại/.test(e.message)) $('ghep').hidden = false; } finally { $('gui').disabled = false; }
 }
 $('gui').onclick = guiKey;
@@ -400,7 +404,7 @@ $('tbBat').onclick = async () => {
     const c = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']), v = await crypto.subtle.exportKey('jwk', c.privateKey);
     const s = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: await crypto.subtle.exportKey('raw', c.publicKey) });
     try { await guiTb({ may: maMay(), e: s.endpoint, p: b64u(s.getKey('p256dh')), a: b64u(s.getKey('auth')), v: { kty: 'EC', crv: 'P-256', x: v.x, y: v.y, d: v.d } }); } catch (e) { await s.unsubscribe(); throw e; }
-    store.set(LS_TB, '1'); say('tbMsg', '✓ Đã gửi cho máy tính. KeyMaker đang mở thì khoảng 30 giây nữa điện thoại hiện thông báo “Đã bật thông báo”.', true);
+    store.set(LS_TB, '1'); say('tbMsg', '✓ Đã gửi cho máy tính. KeyMaker đang mở thì khoảng 15 giây nữa điện thoại hiện thông báo “Đã bật thông báo”.', true);
   } catch (e) { say('tbMsg', e.message); } finally { $('tbBat').disabled = false; veTb(); }
 };
 $('tbTat').onclick = async () => {
@@ -420,13 +424,43 @@ const taiKh = () => (khTai = khTai || (async () => {
     let bat = false; try { bat = coTb() && Notification.permission === 'granted' && !!store.get(LS_TB); } catch {}
     if (!bat) return say('khMsg', 'Chạm Bật thông báo ở dưới để khách đăng ký hiện ở đây.');
     if (Date.now() - khXin > 90000) { khXin = Date.now(); say('khMsg', 'Đang nối với máy tính…', true); try { await swMoi(); await guiLenh('xin|' + maMay(), { xin: maMay() }); } catch { khXin = 0; return say('khMsg', 'Chưa nối được, kiểm tra mạng rồi chạm Cập nhật.'); } }
-    return say('khMsg', 'Đang nối với máy tính. KeyMaker đang mở thì khoảng 30 giây nữa khách hiện ở đây. Chờ lâu không thấy: tắt rồi bật lại thông báo.', true);
+    return say('khMsg', 'Đang nối với máy tính. KeyMaker đang mở thì khoảng 15 giây nữa khách hiện ở đây. Chờ lâu không thấy: tắt rồi bật lại thông báo.', true);
   }
   try {
-    const h = await hopKhoa(m), r = (await goiHop(m, { k: n, v: 'nhan' })).ds.find(x => x[0] === h.maDs); if ($('vMain').hidden) return;
-    kh = r ? await h.mo(r[1]) : null; say('khMsg', kh ? (kh.con ? 'Còn ' + kh.con + ' khách nữa, xem trên máy tính.' : '') : 'Máy tính chưa gửi danh sách. Mở KeyMaker rồi chờ khoảng 30 giây.', true); veKh();
+    const h = await hopKhoa(m), ds = (await goiHop(m, { k: n, v: 'nhan' })).ds, r = ds.find(x => x[0] === h.maDs), s = ds.find(x => x[0] === h.maSo); if ($('vMain').hidden) return;
+    kh = r ? await h.mo(r[1]) : null; goi = s ? await h.mo(s[1]) : null; const o = await docDk().catch(() => khO); if ($('vMain').hidden) return; khO = o;
+    say('khMsg', kh || khO.length ? [mayTat() && 'Máy tính đang tắt. iPhone tự đọc khách và tự tạo key.', kh && kh.con && 'Còn ' + kh.con + ' khách nữa, xem trên máy tính.'].filter(Boolean).join(' ') : 'Máy tính chưa gửi danh sách. Mở KeyMaker rồi chờ khoảng 15 giây.', true); veKh();
   } catch (e) { if (/ghép lại/.test(e.message)) { store.set(LS_DOC, ''); try { await caches.delete('km'); } catch {} } say('khMsg', 'Chưa tải được danh sách khách, kiểm tra mạng rồi chạm Cập nhật.'); }
 })().finally(() => { khTai = null; clearTimeout(khHen); if (!$('vMain').hidden && !document.hidden) khHen = setTimeout(taiKh, Object.values(khCho).some(c => !c.lau) || !store.get(LS_DOC) ? 6000 : 20000); }));
+// ── Máy tính tắt (31/12/2026) ── Máy tính đã đưa sẵn (goi) chìa đọc hộp thư đăng ký và danh sách rút gọn máy nào đã nhận phần mềm nào. Trang này CHỈ ĐỌC hộp thư đó, không xoá: máy tính mở lên vẫn nhận đủ khách.
+// Khách nằm trong hộp thư quá 40 giây nghĩa là máy tính không lấy, tức đang tắt. LS_KH: khách đã có key / đã xong ở điện thoại này, giữ 60 ngày.
+const LS_KH = 'wspPhoneKh', mayTat = () => khO.some(x => Date.now() - x.luc > 40000);
+const docKh = () => { try { return JSON.parse(store.get(LS_KH) || '{}') || {}; } catch { return {}; } }, ghiKh = (id, o) => { const a = docKh(); for (const i of Object.keys(a)) if (Date.now() - a[i].l > 60 * 86400000) delete a[i]; a[id] = { ...a[id], ...o, l: Date.now() }; return store.set(LS_KH, JSON.stringify(a)); };
+async function docDk() {   // cách mở và kiểm phải khớp moDk trong main.js
+  if (!goi || !goi.dk) return []; const g = goi.dk, p = unb64u(g.p), ds = (await goiHop([0, g.id], { k: g.n, v: 'nhan' })).ds, ra = [];
+  const rieng = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: b64u(p.slice(1, 33)), y: b64u(p.slice(33)), d: g.d }, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
+  for (const [id, v] of ds) try {
+    const m = /^(\d{13})\.([\w-]{150,1500})$/.exec(v), b = unb64u(m[2]), e = b.slice(0, 65), t = new Uint8Array(97); t.set(new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: await crypto.subtle.importKey('raw', e, { name: 'ECDH', namedCurve: 'P-256' }, false, []) }, rieng, 256))); t.set(e, 32);
+    const aes = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', t), 'AES-GCM', false, ['decrypt']), o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(65, 77) }, aes, b.slice(77)))), ten = String(o.ten || '').normalize('NFC').replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, 40);
+    if (/^[0-9a-f]{24}$/.test(id) && (TAT_CA.includes(o.pm) || o.pm === 'melody') && /\p{L}/u.test(ten) && /^0\d{9}$/.test(o.sdt) && MID.test(o.ma)) ra.push({ id, luc: +m[1], pm: o.pm, ten, sdt: o.sdt, ma: o.ma, o: 1 });
+  } catch {}
+  return ra;
+}
+function gopKh() {   // khách máy tính đưa + khách còn trong hộp thư đăng ký, kèm việc đã làm ở điện thoại này
+  const da = docKh(), pc = (kh && kh.ds) || [], co = new Set(pc.map(x => x.id)), them = mayTat() ? khO.filter(x => !co.has(x.id)) : [], ds = [...pc, ...them].map(x => (!x.key && da[x.id] && da[x.id].k ? { ...x, key: da[x.id].k } : x));
+  return ds.filter(x => !(da[x.id] && da[x.id].b) && (x.key || !ds.some(y => y.ma === x.ma && y.pm === x.pm && y.luc > x.luc))).sort((a, b) => !!a.key - !!b.key || a.luc - b.luc);   // khách gửi lại thì giữ lần mới nhất, như máy tính
+}
+async function taoKh(x) {   // cùng quy tắc với máy tính: phần mềm phát miễn phí thì vĩnh viễn, phần mềm bán chỉ thử 7 ngày, mỗi máy một lần
+  const free = MIEN_PHI.includes(x.pm), cu = readLog().filter(r => r.mid === x.ma).map(r => ({ k: r.key, p: noiDung(r.key) })).filter(({ p }) => (p.sp === 'melody' ? ['melody'] : p.v === 2 && Array.isArray(p.pm) ? p.pm : PRO).includes(x.pm)), con = cu.filter(({ p }) => p.t === 'perm' || Date.now() < p.iat + Math.max(1, +p.d || 3) * 86400000).pop();
+  let key = con && con.k;
+  if (!key) {
+    const h = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(x.ma + '|' + x.pm))), so = unb64u(goi.so || ''); let co = !free && cu.length > 0; for (let i = 0; i + 4 <= so.length && !co; i += 4) co = so[i] === h[0] && so[i + 1] === h[1] && so[i + 2] === h[2] && so[i + 3] === h[3];
+    if (co) throw new Error('Máy này đã từng nhận key ' + tenDu(x.pm) + ' nên không tạo thêm. Mở KeyMaker trên máy tính để xem key cũ; vẫn muốn cấp mới thì điền mã máy ở phần tạo key bên dưới.');
+    if (!signKey) throw new Error('Trang đã khoá, mở lại rồi chạm lại.');
+    const mel = x.pm === 'melody'; key = await kyKey({ mid: x.ma, name: x.ten, phone: x.sdt, pm: [x.pm], mel, type: free ? 'perm' : 'trial', days: 7, dk: x.id });
+  }
+  ghiKh(x.id, { k: key }); delete khCho[x.id]; renderList(); await guiKey();
+}
 function tinKhach(x) {   // giống soanTin của công cụ máy tính
   const p = noiDung(x.key), thu = p.t === 'trial', d = Math.max(1, +p.d || 3), pm = p.sp === 'melody' ? 'Win Melody Pro' : p.v === 2 ? p.pm.map(tenDu).join(' + ') : 'Combo 3 Win Pro', han7 = new Date(p.iat + 7 * 86400000);
   return 'Chào ' + x.ten + ', key ' + (thu ? 'dùng thử ' + d + ' ngày ' : '') + pm + ' của bạn đây:\n\n' + x.key + '\n\nCách dùng:\n1. Mở phần mềm trên đúng máy có mã ' + x.ma + '.\n2. Chép cả đoạn key ở trên, dán vào ô nhập key rồi bấm Kích hoạt.\n\n'
@@ -434,20 +468,20 @@ function tinKhach(x) {   // giống soanTin của công cụ máy tính
     + '\n\n' + x.ten + ' sử dụng nhớ feedback ý kiến để mình cải thiện chất lượng app, nhớ là đừng thoát nhóm để nhận những phiên bản cập nhật mới nhất về sau.';
 }
 function veKh() {
-  const tat = (kh && kh.ds) || []; for (const i of Object.keys(khCho)) { const x = tat.find(y => y.id === i), c = khCho[i]; if (!x || (c.v === 'duyet' && (x.key || (x.lyLuc || 0) !== c.ly))) delete khCho[i]; else c.lau = Date.now() - c.luc > 90000; }
+  const tat = gopKh(); for (const i of Object.keys(khCho)) { const x = tat.find(y => y.id === i), c = khCho[i]; if (!x || (c.v === 'duyet' && (x.key || (x.lyLuc || 0) !== c.ly))) delete khCho[i]; else c.lau = Date.now() - c.luc > 60000; }
   const ds = tat.filter(x => !(khCho[x.id] && khCho[x.id].v === 'bo')), cho = ds.filter(x => !x.key).length + (kh && kh.con || 0), gui = ds.filter(x => x.key).length;
-  $('khBox').className = 'card' + (cho ? ' cho' : gui ? ' gui' : ''); $('khTil').textContent = !kh ? '' : [cho && cho + ' chờ duyệt', gui && gui + ' chờ gửi Zalo'].filter(Boolean).join(' · ') || 'Chưa có khách mới'; $('khDs').textContent = '';
+  $('khBox').className = 'card' + (cho ? ' cho' : gui ? ' gui' : ''); $('khTil').textContent = !kh && !ds.length ? '' : [cho && cho + ' chờ duyệt', gui && gui + ' chờ gửi Zalo'].filter(Boolean).join(' · ') || 'Chưa có khách mới'; $('khDs').textContent = '';
   for (const x of ds) {
     const d = the('div', 'kh'), ai = the('div', 'ai', x.ten + ' '), g = the('a', '', x.sdt), ct = the('div', 'ct'), nut = the('div', 'nut'), c = khCho[x.id], them = (chu, lam, cls) => { const b = the('button', cls, chu); b.onclick = () => lam(b); nut.append(b); return b; };
     d.style.setProperty('--m', MAU[x.pm]); g.href = 'tel:' + x.sdt; ai.append(g); ct.append(the('span', 'pm', tenDu(x.pm)), (x.key ? '✓ Đã có key · ' : '') + x.ma + ' · ' + new Date(x.luc).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }));
-    const lenh = async (v, b) => { b.disabled = true; try { await guiLenh('lenh|' + x.id + '|' + v, { lenh: { id: x.id, v, luc: Date.now() } }); khCho[x.id] = { v, luc: Date.now(), ly: x.lyLuc || 0 }; veKh(); clearTimeout(khHen); khHen = setTimeout(taiKh, 6000); } catch { b.disabled = false; say('khMsg', 'Chưa gửi được, kiểm tra mạng rồi chạm lại.'); } };
+    const lenh = async (v, b) => { b.disabled = true; try { await guiLenh('lenh|' + x.id + '|' + v, { lenh: { id: x.id, v, luc: Date.now() } }); if (v === 'bo') ghiKh(x.id, { b: 1 }); khCho[x.id] = { v, luc: Date.now(), ly: x.lyLuc || 0 }; veKh(); clearTimeout(khHen); khHen = setTimeout(taiKh, 6000); } catch { b.disabled = false; say('khMsg', 'Chưa gửi được, kiểm tra mạng rồi chạm lại.'); } };
     if (x.key) {
       them('Chép tin và mở nhóm Zalo', async b => { if (!await copy(tinKhach(x))) return void (b.textContent = 'Không chép được, chạm lại'); b.textContent = '✓ Đã chép, dán vào nhóm rồi gửi'; if (!window.open(NHOM_ZALO, '_blank')) location.href = NHOM_ZALO; }, 'chinh'); them('Đã gửi xong', b => lenh('bo', b));
     } else {
-      const b = them(c && !c.lau ? 'Đang chờ máy tính tạo key…' : 'Duyệt, tạo key ' + (MIEN_PHI.includes(x.pm) ? 'vĩnh viễn' : 'thử 7 ngày'), y => lenh('duyet', y), 'duyet'); b.disabled = !!(c && !c.lau);
+      const tu = goi && goi.dk && (x.o || mayTat() || (c && c.lau)), cho = c && !c.lau && !tu, b = them(cho ? 'Đang chờ máy tính tạo key…' : (c && c.lau && tu ? 'Tạo luôn trên iPhone, key ' : 'Duyệt, tạo key ') + (MIEN_PHI.includes(x.pm) ? 'vĩnh viễn' : 'thử 7 ngày'), async y => { if (!tu) return lenh('duyet', y); y.disabled = true; try { await taoKh(x); delete khLy[x.id]; } catch (e) { khLy[x.id] = e.message; } veKh(); }, 'duyet'); b.disabled = !!cho;
       them('Bỏ qua', y => { if (confirm('Bỏ qua đăng ký của ' + x.ten + '? Muốn cấp lại thì khách phải đăng ký lại.')) lenh('bo', y); });
     }
-    d.append(ai, ct, nut, the('div', 'ly', x.key ? '' : c && c.lau ? 'Máy tính chưa trả lời. Lệnh vẫn còn đó, mở KeyMaker là tự chạy.' : !c && x.ly ? 'Máy tính chưa tạo key: ' + x.ly : '')); $('khDs').append(d);
+    d.append(ai, ct, nut, the('div', 'ly', x.key ? '' : khLy[x.id] ? khLy[x.id] : c && c.lau ? 'Máy tính chưa trả lời. Lệnh vẫn còn đó, mở KeyMaker là tự chạy.' : !c && x.ly ? 'Máy tính chưa tạo key: ' + x.ly : '')); $('khDs').append(d);
   }
 }
 $('khMoi').onclick = () => { say('khMsg', 'Đang tải…', true); taiKh(); };
