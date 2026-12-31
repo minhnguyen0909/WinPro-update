@@ -96,6 +96,7 @@ section[hidden]{display:none}
   <div class="card">
     <span class="lb">Mã máy của khách</span>
     <div class="row"><input id="mid" placeholder="WSP-XXXX-XXXX-XXXX" maxlength="40" spellcheck="false" autocapitalize="characters" autocomplete="off"><button id="pasteMid">Dán</button></div>
+    <button class="again" id="chepForm">📝 Chép form cho khách</button>
     <span class="lb">Cấp bản quyền cho</span>
     <div class="g2"><button class="small" data-q="all">Cả 9</button><button class="small" data-q="">Bỏ tick</button></div>
     <div class="nhom">Win Pro<button data-q="pro">Chọn cả 3</button></div><div class="pms" id="gPro"></div>
@@ -129,7 +130,7 @@ section[hidden]{display:none}
   </div>
 </section>
 
-<p class="ban">Bản web 31/12/2026 lần 2 · 11 phần mềm</p>
+<p class="ban">Bản web 31/12/2026 lần 3 · 11 phần mềm</p>
 
 <script>
 'use strict';
@@ -241,18 +242,37 @@ syncPm();
 function docTin(t) {
   t = String(t || '').normalize('NFC').replace(/Win Studio Pro\s*-\s*Cộng Đồng[^\n]*/gi, '');   // tên nhóm Zalo, không phải tên phần mềm
   const DAU = '^[ \\t•*\\-]*(?:\\d[.)][ \\t]*)?', TEN_ = 'Họ (?:và )?tên|Ho (?:va )?ten|Tên(?: khách)?|Ten', SDT_ = 'Số Zalo|Zalo|SĐT|SDT|Số điện thoại|So dien thoai|Điện thoại|Số ĐT|ĐT|Phone';
-  const g = k => { const m = new RegExp(DAU + '(?:' + k + ')[ \\t]*:[ \\t]*(.+)$', 'im').exec(t); return m ? m[1].trim() : ''; }, co = x => x && !/^không có$/i.test(x);
-  const ma = [...new Set((t.match(/W[SV]P(?:-[0-9A-Z]{4}){3}(?![0-9A-Z-])/gi) || []).map(x => x.toUpperCase()))], SO = /(?<!\d)(?:\+?84|0)(?:[ .-]?\d){9}(?!\d)/, dt = SO.exec(g(SDT_)) || SO.exec(t);
-  const than = t.replace(new RegExp(DAU + '(?:' + TEN_ + '|' + SDT_ + '|Email|Dùng để|Phần mềm thu âm|Nhận tin ưu đãi)[ \\t]*:.*$', 'gim'), '');   // tìm tên phần mềm ngoài các dòng khai báo
+  const g = k => { const m = new RegExp(DAU + '(?:' + k + ')[ \\t]*:[ \\t]*(\\S.*)$', 'im').exec(t); return m ? m[1].trim() : ''; }, co = x => x && !/^không có$/i.test(x);
+  const ma = [...new Set((t.match(/W[SV]P(?:-[0-9A-Z]{4}){3}(?![0-9A-Z-])/gi) || []).map(x => x.toUpperCase()).filter(x => !/XXXX-XXXX/.test(x)))], SO = /(?<!\d)(?:\+?84|0)(?:[ .-]?\d){9}(?!\d)/, dt = SO.exec(g(SDT_)) || SO.exec(t);
+  const than = t.replace(new RegExp(DAU + '(?:' + TEN_ + '|' + SDT_ + '|Email|Dùng để|Phần mềm thu âm|Các phần mềm|Nhận tin ưu đãi)[ \\t]*:.*$', 'gim'), '');   // tìm tên phần mềm ngoài các dòng khai báo
   const LOC = { live: /win\s*live/i, studio: /win\s*studio/i, video: /win\s*video/i, care: /auto\s*care/i, share: /auto\s*share/i, zalo: /auto\s*zalo/i, yt: /yt\s*live|youtube\s*live/i, edit: /edit\s*video/i, up: /(?:đăng|dang)\s*video/i, stem: /stem\s*ai|win\s*stem/i, melody: /win\s*melody|melody\s*pro/i };
   for (const x of Object.keys(TEN)) if (!LOC[x] && x !== 'combo' && x !== 'wvp') LOC[x] = new RegExp(TEN[x].replace(/[^\p{L}\p{N}\s]/gu, '\\$&').replace(/\s+/g, '\\s*'), 'i');   // phần mềm thêm sau này: tự nhận theo tên trong TEN
-  const ds = Object.keys(LOC).filter(x => LOC[x].test(than) || (/combo/i.test(than) && ['live', 'studio', 'video'].includes(x))), ten = g(TEN_).slice(0, 40);
+  // dòng "Phần mềm: …" của form: khách hay ghi tắt (Live, Melody, Zalo…) nên nhận cả tên ngắn
+  const o = g('Phần mềm|Phan mem|Tên phần mềm'), TAT = { live: /(?<!yt\s*|youtube\s*)live/i, studio: /studio/i, video: /^\s*video(?:\s*pro)?\s*$/i, care: /care/i, share: /share/i, zalo: /zalo/i, stem: /stem/i, melody: /melody/i };
+  const ds = Object.keys(LOC).filter(x => LOC[x].test(than) || (o && TAT[x] && TAT[x].test(o)) || (/combo/i.test(than) && ['live', 'studio', 'video'].includes(x))), ten = g(TEN_).slice(0, 40);
   return { mid: ma[0] || '', ma, ten: /\p{L}/u.test(ten) ? ten : '', sdt: dt ? dt[0].replace(/[^\d+]/g, '') : '', note: [['Email', g('Email')], ['Dùng để', g('Dùng để')], ['Thu âm bằng', g('Phần mềm thu âm')], ['Nhận tin', g('Nhận tin ưu đãi')]].filter(x => co(x[1])).map(x => x.join(': ')).join(' · ').slice(0, 220),
     pm: ds.length === 1 ? ds[0] : '', ds, mua: /(?<!\p{L})(?:mua|chuyển khoản|đã ck)(?!\p{L})/iu.test(than), dai: /vĩnh viễn|vinh vien|(?<!\p{L})gói(?!\p{L})|\d+\s*tháng/iu.test(than) };
 }
+// Mẫu tin cho khách điền, và tin hỏi lại khi thiếu (điền sẵn mục đã có). Danh sách phần mềm lấy từ TEN nên phần mềm thêm sau này tự có trong form. Giống nhau ở máy tính và điện thoại
+const tenDu = x => (/^Win /.test(TEN[x]) ? '' : 'Win ') + TEN[x];
+const conThieu = k => [[k.ds.length, 'Tên phần mềm'], [k.ten, 'Tên'], [k.sdt, 'SĐT'], [k.mid, 'Mã máy']].filter(x => !x[0]).map(x => x[1]);
+function formKhach(k) {
+  const co = k || { ds: [], ten: '', sdt: '', mid: '' };
+  return 'Chào ' + (co.ten || 'bạn') + ', ' + (k ? 'thông tin nhận key còn thiếu: ' + conThieu(k).join(', ') + '.' : 'để nhận key Win Pro 2027:') + '\nBạn chép mẫu dưới đây, điền đủ 4 dòng rồi gửi lại giúp mình nhé.\n\nPhần mềm: ' + co.ds.map(tenDu).join(' + ') + '\nTên: ' + co.ten + '\nSĐT: ' + co.sdt + '\nMã máy: ' + co.mid
+    + '\n\n• Các phần mềm: ' + [...CHIN, 'stem', 'melody'].map(tenDu).join(', ') + '.\n• Cách lấy mã máy: mở phần mềm, ở chỗ nhập key bấm nút chép mã máy, rồi dán vào. Mã bắt đầu bằng WSP-';
+}
 let ghiChuTin = '';
-function danTin(t) { const k = docTin(t), tin = k.mid && k.ten; $('mid').value = k.mid || t.trim().toUpperCase().slice(0, 40); ghiChuTin = tin ? k.note : ''; if (!tin) return; $('name').value = k.ten; $('phone').value = k.sdt; if (k.ds.length && !(k.ds.includes('melody') && k.ds.length > 1)) { tick = new Set(k.ds); syncPm(); } say('msg', '✓ Đã điền từ tin đăng ký. Xem lại rồi bấm Tạo.', true); }
-$('mid').oninput = () => { ghiChuTin = ''; }; $('mid').onpaste = e => { const t = e.clipboardData.getData('text'); if (docTin(t).ten) { e.preventDefault(); danTin(t); } };
+let tinThieu = null;
+function danTin(t) {
+  if (/W(?:SP|VP|MEL)-KEY-/.test(t)) return say('msg', 'Tin này đã có key, không phải tin khách xin key.');
+  const k = docTin(t), thieu = conThieu(k), chiMa = thieu.length === 3 && !!k.mid; tinThieu = thieu.length && thieu.length < 4 ? k : null; $('chepForm').textContent = NHAN_FORM();
+  $('mid').value = k.mid || (/^\s*W[SV]P/i.test(t) ? t.trim().toUpperCase().slice(0, 40) : ''); ghiChuTin = k.note; if (thieu.length < 4 && !chiMa) { $('name').value = k.ten; $('phone').value = k.sdt; }
+  if (k.ds.length && !(k.ds.includes('melody') && k.ds.length > 1)) { tick = new Set(k.ds); syncPm(); } else if (!chiMa) { tick.clear(); syncPm(); }
+  if (thieu.length) say('msg', 'Tin của khách thiếu hoặc sai ' + thieu.join(', ') + '. Chạm nút “' + NHAN_FORM().slice(3) + '” ở trên rồi dán vào Zalo.'); else say('msg', '✓ Đã điền từ tin của khách. Xem lại rồi bấm Tạo.', true);
+}
+const NHAN_FORM = () => (tinThieu ? '📝 Chép tin hỏi lại khách' : '📝 Chép form cho khách');
+$('chepForm').onclick = async () => { const ok = await copy(formKhach(tinThieu)); $('chepForm').textContent = ok ? '✓ Đã chép, dán gửi khách' : 'Không chép được, thử lại'; setTimeout(() => $('chepForm').textContent = NHAN_FORM(), 1500); };
+$('mid').oninput = () => { ghiChuTin = ''; }; $('mid').onpaste = e => { const t = e.clipboardData.getData('text'); const k = docTin(t); if (k.ten || k.sdt || k.ds.length) { e.preventDefault(); danTin(t); } };
 $('pasteMid').onclick = async () => { try { danTin(await navigator.clipboard.readText()); } catch { say('msg', 'Không đọc được bộ nhớ tạm — chạm giữ vào ô mã máy rồi chọn Dán.'); } };
 async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch { return false; } }
 const readLog = () => { try { const a = JSON.parse(store.get(LS_LOG) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
