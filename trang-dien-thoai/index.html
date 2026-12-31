@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tạo key Win Pro"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#07131f"><meta name="robots" content="noindex,nofollow">
@@ -11,7 +11,7 @@
   WinStudioPro — TRANG TẠO KEY TRÊN ĐIỆN THOẠI (iPhone / Android). Trang này KHÔNG chứa khoá: khoá điện thoại được nạp 1 lần
   bằng "mã nạp khoá" (công cụ tạo key trên máy tính → 📱 Điện thoại), mã này đã mã hoá bằng mật khẩu của admin
   (PBKDF2-SHA256 310 000 vòng + AES-256-GCM). Trang chỉ lưu mã đã mã hoá trong máy; mỗi lần mở phải nhập mật khẩu.
-  Không gửi gì ra mạng (connect-src 'none'). Key ký bằng Ed25519 (WebCrypto, iOS 17 trở lên) — app WinStudioPro 2.0.11 trở lên nhận.
+  Chỉ gửi đi một thứ, khi bấm "Gửi key về máy tính": key và tên khách ĐÃ MÃ HOÁ, tới hộp thư Google của admin (mã ghép WSPGD1 lấy từ công cụ trên máy tính). Key ký bằng Ed25519 (WebCrypto, iOS 17 trở lên) — app WinStudioPro 2.0.11 trở lên nhận.
 -->
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -54,6 +54,7 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .key[hidden],.again[hidden]{display:none}
 .again{width:100%;margin-top:8px}
 .list .r{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #1f3a52;padding:9px 0;font-size:14px;color:#8aa1b4}
+.again.gui{padding:14px;background:#0fb3ac;border-color:#6fded6;color:#fff}.again.gui:disabled{opacity:.6}#ghep[hidden]{display:none}.dg{color:#6fded6;white-space:nowrap}
 .list .r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .list .r button{padding:7px 12px;font-size:14px;flex:none}
 .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -114,14 +115,21 @@ section[hidden]{display:none}
     <button class="again" id="again" hidden>📋 Chép lại key</button>
   </div>
   <div class="card list">
-    <div class="hd"><b>Key đã tạo trên điện thoại</b><button class="small" id="export">⇪ Gửi sổ về máy tính</button></div>
-    <p class="hint" id="exportHint">Bấm “Gửi sổ về máy tính” → dán vào Zalo gửi chính anh → trên máy tính: công cụ tạo key → 📱 Điện thoại → <b>Nhập sổ từ điện thoại</b>.</p>
+    <div class="hd"><b>Key đã tạo trên điện thoại</b><button class="small" id="export">Chép sổ</button></div>
+    <button class="again gui" id="gui">⇪ Gửi key về máy tính</button>
+    <div id="ghep" hidden>
+      <span class="lb">Mã ghép với máy tính (chỉ làm một lần)</span>
+      <textarea id="maGhep" placeholder="WSPGD1.…" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <p class="hint">Trên máy tính: công cụ tạo key → <b>📱 Điện thoại</b> → <b>Hiện mã ghép điện thoại</b>. Mở Camera iPhone quét mã QR → chạm <b>Sao chép</b> → quay lại đây chạm <b>Dán mã ghép</b>.</p>
+      <div class="g2" style="margin-top:8px"><button id="danGhep">Dán mã ghép</button><button id="luuGhep">Ghép và gửi</button></div>
+    </div>
+    <div class="msg" id="guiMsg"></div>
     <input id="find" placeholder="Tìm tên, SĐT, mã máy" autocomplete="off" spellcheck="false">
     <div id="list"></div>
   </div>
 </section>
 
-<p class="ban">Bản web 30/12/2026 · 11 phần mềm</p>
+<p class="ban">Bản web 31/12/2026 · 11 phần mềm</p>
 
 <script>
 'use strict';
@@ -130,7 +138,7 @@ const $ = id => document.getElementById(id);
 const PHONE_PUB_X = 'RbJNvo7_9SKNJWJoBgf6rE8AEpv2ijFhkr-TS3mjRjM';
 // Khoá CÔNG KHAI Win Melody Pro của điện thoại (P-256). Khoá riêng sinh từ khoá điện thoại lúc mở khoá, khớp phoneMel trong main.js; không đổi chuỗi MEL
 const MEL_X = 'fxmLHG4yrGLJhI5YYVbNocVLk5ixpbRooEzHxDMSLmE', MEL_Y = 'pwllvce5zeLga961MSz7oM7vEu6UJIhAT0TTvMz6pCw', MEL = 'WinMelodyPro2027|dien-thoai|v1';
-const LS_BLOB = 'wspPhoneBlob', LS_LOG = 'wspPhoneLog', LOCK_MS = 10 * 60000;
+const LS_BLOB = 'wspPhoneBlob', LS_LOG = 'wspPhoneLog', LS_GHEP = 'wspPhoneGhep', GG = 'https://script.google.com/macros/s/', LOCK_MS = 10 * 60000;
 const enc = new TextEncoder();
 const b64u = buf => { let s = ''; for (const b of new Uint8Array(buf)) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
@@ -269,11 +277,13 @@ function conLai(p) {
 }
 function renderList() {
   const box = $('list'), q = bo($('find').value).trim(), all = readLog().reverse(); box.textContent = ''; $('find').hidden = !all.length;
+  const cho = all.filter(r => !r.g).length; $('gui').textContent = '⇪ Gửi key về máy tính' + (cho ? ' (' + cho + ')' : '');
   const log = q ? all.filter(r => bo([r.name, r.phone, r.mid].join(' ')).includes(q)) : all;
   for (const r of log.slice(0, 30)) {
     const p = noiDung(r.key), d = the('div', 'r'), s = the('div'), b = the('button', '', 'Chép'), pm = p.sp === 'melody' ? ['melody'] : p.v === 2 && Array.isArray(p.pm) ? p.pm : PRO, han = conLai(p);
     s.append(the('b', '', [r.name || r.mid, r.phone].filter(Boolean).join(' · ')), the('br'), String(r.loai || '').split(' · ')[0] + ' · ' + (String(r.time || '').split(' ').pop()));
     if (han) s.append(han);
+    if (r.g) s.append(the('span', 'dg', ' · ✓ Đã gửi'));
     s.append(the('br'));
     const du = CHIN.every(x => pm.includes(x)); if (du) s.append(the('span', 'nh', 'Cả 9 phần mềm'));
     for (const i of du ? pm.filter(x => x === 'stem') : pm) if (TEN[i]) { const n = the('span', 'nh', TEN_PM[i]); n.style.setProperty('--m', MAU[i]); s.append(n); }
@@ -288,7 +298,42 @@ $('find').oninput = renderList;
 $('export').onclick = async () => {
   const log = readLog(); if (!log.length) return;
   const t = 'WSPLOG1.' + b64u(enc.encode(JSON.stringify(log)));
-  $('exportHint').textContent = (await copy(t)) ? '✓ Đã chép sổ (' + log.length + ' key) — dán vào Zalo gửi chính anh, rồi trên máy tính: công cụ tạo key → 📱 Điện thoại → Nhập sổ từ điện thoại.' : 'Không chép được — thử lại.';
+  const ok = await copy(t); say('guiMsg', ok ? '✓ Đã chép sổ (' + log.length + ' key), đoạn bắt đầu bằng WSPLOG1. Đây là cách dự phòng: dán vào Zalo gửi chính anh, rồi dán vào công cụ trên máy tính.' : 'Không chép được, thử lại.', ok);
+};
+// ── Gửi key về máy tính qua hộp thư Google của admin. Mã ghép: WSPGD1.<id ứng dụng web>.<bí mật 32 byte>. Cách sinh mã phải khớp main.js ──
+const tachGhep = t => /^WSPGD1\.([\w-]{20,200})\.([\w-]{43})$/.exec(String(t || '').replace(/\s+/g, ''));
+async function goiHop(m, o) {
+  let r; const ac = new AbortController(), t = setTimeout(() => ac.abort(), 25000);
+  try { r = await (await fetch(GG + m[1] + '/exec', { method: 'POST', body: JSON.stringify(o), headers: { 'Content-Type': 'text/plain' }, credentials: 'omit', cache: 'no-store', signal: ac.signal })).text(); } catch { throw new Error('Không gửi được, kiểm tra mạng rồi bấm lại. Key vẫn còn trong điện thoại.'); } finally { clearTimeout(t); }
+  try { r = JSON.parse(r); } catch { throw new Error('Hộp thư Google không trả lời đúng, xem lại phần ghép trên máy tính.'); }
+  if (!r.ok) throw new Error(r.loi === 'day' ? 'Hộp thư đầy: mở công cụ tạo key trên máy tính để nhận bớt rồi gửi lại.' : r.loi === 'ban' ? 'Hộp thư đang bận, bấm lại sau vài giây.' : 'Mã ghép không còn đúng, ghép lại với máy tính.'); return r;
+}
+async function guiKey() {
+  const m = tachGhep(store.get(LS_GHEP)); if (!m) { $('ghep').hidden = !$('ghep').hidden; return; }
+  const cho = readLog().filter(r => !r.g); if (!cho.length) return say('guiMsg', readLog().length ? '✓ Mọi key đã gửi rồi.' : 'Chưa có key nào để gửi.', true);
+  $('gui').disabled = true; say('guiMsg', 'Đang gửi…', true);
+  try {
+    const goc = await crypto.subtle.importKey('raw', unb64u(m[2]), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), hm = async t => new Uint8Array(await crypto.subtle.sign('HMAC', goc, enc.encode(t)));
+    const k = b64u(await hm('gui')), aes = await crypto.subtle.importKey('raw', await hm('ma-hoa'), 'AES-GCM', false, ['encrypt']);
+    for (let i = 0; i < cho.length; i += 20) {
+      const lo = cho.slice(i, i + 20), ds = [];
+      for (const { g, ...r } of lo) {
+        const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, enc.encode(JSON.stringify(r)))), b = new Uint8Array(12 + c.length); b.set(iv); b.set(c, 12);
+        ds.push([[...(await hm('key|' + r.key)).slice(0, 12)].map(x => x.toString(16).padStart(2, '0')).join(''), b64u(b)]);
+      }
+      await goiHop(m, { k, v: 'gui', ds });
+      const da = new Set(lo.map(r => r.key)); store.set(LS_LOG, JSON.stringify(readLog().map(r => (da.has(r.key) ? { ...r, g: 1 } : r)))); renderList();
+    }
+    say('guiMsg', '✓ Đã gửi ' + cho.length + ' key. Công cụ tạo key trên máy tính đang mở thì tự hiện sau khoảng 30 giây, đang tắt thì mở lên là nhận.', true);
+  } catch (e) { say('guiMsg', e.message); if (/ghép lại/.test(e.message)) $('ghep').hidden = false; } finally { $('gui').disabled = false; }
+}
+$('gui').onclick = guiKey;
+$('danGhep').onclick = async () => { try { $('maGhep').value = (await navigator.clipboard.readText()).trim(); } catch { say('guiMsg', 'Không đọc được bộ nhớ tạm, chạm giữ vào ô ở trên rồi chọn Dán.'); } };
+$('luuGhep').onclick = async () => {
+  const t = $('maGhep').value.replace(/\s+/g, ''); if (!tachGhep(t)) return say('guiMsg', 'Mã ghép không đúng dạng, phải bắt đầu bằng WSPGD1.');
+  if (!store.set(LS_GHEP, t)) return say('guiMsg', 'Không lưu được vào máy (Safari đang ở chế độ riêng tư?).');
+  store.set(LS_LOG, JSON.stringify(readLog().map(({ g, ...r }) => r)));   // ghép máy mới thì gửi lại hết, máy tính tự bỏ key trùng
+  $('maGhep').value = ''; $('ghep').hidden = true; renderList(); await guiKey();
 };
 lock();
 </script>
