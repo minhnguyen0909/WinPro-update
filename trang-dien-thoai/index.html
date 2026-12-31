@@ -100,7 +100,7 @@ section[hidden]{display:none}
     <span class="lb">Cấp bản quyền cho</span>
     <div class="g2"><button class="small" data-q="all">Cả 9</button><button class="small" data-q="">Bỏ tick</button></div>
     <div class="nhom">Win Pro<button data-q="pro">Chọn cả 3</button></div><div class="pms" id="gPro"></div>
-    <div class="nhom">Win Auto<button data-q="auto">Chọn cả 6</button></div><div class="pms" id="gAuto"></div>
+    <div class="nhom">Win Auto<button data-q="auto">Chọn cả 5</button></div><div class="pms" id="gAuto"></div>
     <div class="nhom">Tặng, cần key</div><div class="pms" id="gMel"></div>
     <p class="hint" id="pmTil"></p>
     <span class="lb">Thời hạn</span>
@@ -130,7 +130,7 @@ section[hidden]{display:none}
   </div>
 </section>
 
-<p class="ban">Bản web 31/12/2026 lần 3 · 11 phần mềm</p>
+<p class="ban">Bản web 31/12/2026 lần 4 · 10 phần mềm</p>
 
 <script>
 'use strict';
@@ -196,8 +196,8 @@ function enterMain() { show('vMain'); poke(); renderList(); }
 // ── tạo key (cùng dạng với công cụ trên máy tính) ──
 const MID = /^WSP-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/;
 // Mã phần mềm, thứ tự và quy tắc phải khớp main.js của công cụ trên máy tính (mã đã cố định, không đổi)
-const PRO = ['live', 'studio', 'video'], AUTO = ['care', 'share', 'zalo', 'yt', 'edit', 'up'], CHIN = [...PRO, ...AUTO], TAT_CA = [...CHIN, 'stem'];
-const TEN = { live: 'Win Live', studio: 'Win Studio', video: 'Win Video', care: 'Auto Care', share: 'Auto Share', zalo: 'Auto Zalo', yt: 'YT Live', edit: 'Edit Video', up: 'Đăng Video', stem: 'Win Stem AI', melody: 'Win Melody Pro' };
+const PRO = ['live', 'studio', 'video'], AUTO = ['care', 'share', 'zalo', 'yt', 'edit'], CHIN = [...PRO, ...AUTO], TAT_CA = [...CHIN, 'stem'];
+const TEN = { live: 'Win Live', studio: 'Win Studio', video: 'Win Video', care: 'Auto Care', share: 'Auto Share', zalo: 'Auto Zalo', yt: 'YT Live', edit: 'Edit Video', up: 'Đăng Video (cũ)', stem: 'Win Stem AI', melody: 'Win Melody Pro' };
 const TEN_PM = { ...TEN, live: 'Live', studio: 'Studio', video: 'Video' };
 const MAU = { live: '#ff5a66', studio: '#1fd0c3', video: '#9b8cff', care: '#6fd66f', share: '#ff8ac0', zalo: '#4d9bff', yt: '#ffd23f', edit: '#d9b48a', up: '#7fdcff', stem: '#b6e34a', melody: '#f5994f' };
 const GOI = { m1: [1, 30], m7: [7, 213], m15: [15, 456] };   // [số tháng, số ngày]: chỉ khi tick riêng nhóm Win Auto, app Win Pro không hiểu gói tháng
@@ -245,10 +245,10 @@ function docTin(t) {
   const g = k => { const m = new RegExp(DAU + '(?:' + k + ')[ \\t]*:[ \\t]*(\\S.*)$', 'im').exec(t); return m ? m[1].trim() : ''; }, co = x => x && !/^không có$/i.test(x);
   const ma = [...new Set((t.match(/W[SV]P(?:-[0-9A-Z]{4}){3}(?![0-9A-Z-])/gi) || []).map(x => x.toUpperCase()).filter(x => !/XXXX-XXXX/.test(x)))], SO = /(?<!\d)(?:\+?84|0)(?:[ .-]?\d){9}(?!\d)/, dt = SO.exec(g(SDT_)) || SO.exec(t);
   const than = t.replace(new RegExp(DAU + '(?:' + TEN_ + '|' + SDT_ + '|Email|Dùng để|Phần mềm thu âm|Các phần mềm|Nhận tin ưu đãi)[ \\t]*:.*$', 'gim'), '');   // tìm tên phần mềm ngoài các dòng khai báo
-  const LOC = { live: /win\s*live/i, studio: /win\s*studio/i, video: /win\s*video/i, care: /auto\s*care/i, share: /auto\s*share/i, zalo: /auto\s*zalo/i, yt: /yt\s*live|youtube\s*live/i, edit: /edit\s*video/i, up: /(?:đăng|dang)\s*video/i, stem: /stem\s*ai|win\s*stem/i, melody: /win\s*melody|melody\s*pro/i };
-  for (const x of Object.keys(TEN)) if (!LOC[x] && x !== 'combo' && x !== 'wvp') LOC[x] = new RegExp(TEN[x].replace(/[^\p{L}\p{N}\s]/gu, '\\$&').replace(/\s+/g, '\\s*'), 'i');   // phần mềm thêm sau này: tự nhận theo tên trong TEN
+  const LOC = { live: /win\s*live/i, studio: /win\s*studio/i, video: /win\s*(?:đăng\s*|dang\s*)?video/i, care: /auto\s*care/i, share: /auto\s*share/i, zalo: /auto\s*zalo/i, yt: /yt\s*live|youtube\s*live/i, edit: /edit\s*video/i, stem: /stem\s*ai|win\s*stem/i, melody: /win\s*melody|melody\s*pro/i };
+  for (const x of Object.keys(TEN)) if (!LOC[x] && !['combo', 'wvp', 'up'].includes(x)) LOC[x] = new RegExp(TEN[x].replace(/[^\p{L}\p{N}\s]/gu, '\\$&').replace(/\s+/g, '\\s*'), 'i');   // phần mềm thêm sau này: tự nhận theo tên trong TEN
   // dòng "Phần mềm: …" của form: khách hay ghi tắt (Live, Melody, Zalo…) nên nhận cả tên ngắn
-  const o = g('Phần mềm|Phan mem|Tên phần mềm'), TAT = { live: /(?<!yt\s*|youtube\s*)live/i, studio: /studio/i, video: /^\s*video(?:\s*pro)?\s*$/i, care: /care/i, share: /share/i, zalo: /zalo/i, stem: /stem/i, melody: /melody/i };
+  const o = g('Phần mềm|Phan mem|Tên phần mềm'), TAT = { live: /(?<!yt\s*|youtube\s*)live/i, studio: /studio/i, video: /^\s*(?:đăng\s*|dang\s*)?video(?:\s*pro)?\s*$/i, care: /care/i, share: /share/i, zalo: /zalo/i, stem: /stem/i, melody: /melody/i };
   const ds = Object.keys(LOC).filter(x => LOC[x].test(than) || (o && TAT[x] && TAT[x].test(o)) || (/combo/i.test(than) && ['live', 'studio', 'video'].includes(x))), ten = g(TEN_).slice(0, 40);
   return { mid: ma[0] || '', ma, ten: /\p{L}/u.test(ten) ? ten : '', sdt: dt ? dt[0].replace(/[^\d+]/g, '') : '', note: [['Email', g('Email')], ['Dùng để', g('Dùng để')], ['Thu âm bằng', g('Phần mềm thu âm')], ['Nhận tin', g('Nhận tin ưu đãi')]].filter(x => co(x[1])).map(x => x.join(': ')).join(' · ').slice(0, 220),
     pm: ds.length === 1 ? ds[0] : '', ds, mua: /(?<!\p{L})(?:mua|chuyển khoản|đã ck)(?!\p{L})/iu.test(than), dai: /vĩnh viễn|vinh vien|(?<!\p{L})gói(?!\p{L})|\d+\s*tháng/iu.test(than) };
@@ -316,7 +316,7 @@ function renderList() {
     if (han) s.append(han);
     if (r.g) s.append(the('span', 'dg', ' · ✓ Đã gửi'));
     s.append(the('br'));
-    const du = CHIN.every(x => pm.includes(x)); if (du) s.append(the('span', 'nh', 'Cả 9 phần mềm'));
+    const du = CHIN.every(x => pm.includes(x)); if (du) s.append(the('span', 'nh', 'Cả ' + CHIN.length + ' phần mềm'));
     for (const i of du ? pm.filter(x => x === 'stem') : pm) if (TEN[i]) { const n = the('span', 'nh', TEN_PM[i]); n.style.setProperty('--m', MAU[i]); s.append(n); }
     b.onclick = async () => { if (await copy(r.key)) { b.textContent = '✓'; setTimeout(() => b.textContent = 'Chép', 1200); } };
     d.append(s, b); box.append(d);
