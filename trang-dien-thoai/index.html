@@ -11,7 +11,7 @@
   WinStudioPro — TRANG TẠO KEY TRÊN ĐIỆN THOẠI (iPhone / Android). Trang này KHÔNG chứa khoá: khoá điện thoại được nạp 1 lần
   bằng "mã nạp khoá" (công cụ tạo key trên máy tính → 📱 Điện thoại), mã này đã mã hoá bằng mật khẩu của admin
   (PBKDF2-SHA256 310 000 vòng + AES-256-GCM). Trang chỉ lưu mã đã mã hoá trong máy; mỗi lần mở phải nhập mật khẩu.
-  Chỉ gửi đi khi bấm nút, tới hộp thư Google của admin (mã ghép WSPGD1 lấy từ công cụ trên máy tính), ĐÃ MÃ HOÁ: "Gửi key về máy tính" gửi key và tên khách; "Bật thông báo" gửi địa chỉ nhận thông báo của điện thoại này. Key ký bằng Ed25519 (WebCrypto, iOS 17 trở lên) — app WinStudioPro 2.0.11 trở lên nhận.
+  Chỉ gửi đi khi bấm nút, tới hộp thư Google của admin (mã ghép WSPGD1 lấy từ công cụ trên máy tính), ĐÃ MÃ HOÁ: "Gửi key về máy tính" gửi key và tên khách; "Bật thông báo" gửi địa chỉ nhận thông báo của điện thoại này; Duyệt / Bỏ qua khách đăng ký gửi lệnh cho máy tính. Key ký bằng Ed25519 (WebCrypto, iOS 17 trở lên) — app WinStudioPro 2.0.11 trở lên nhận.
 -->
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -62,6 +62,13 @@ button:disabled{opacity:.35;cursor:not-allowed}
 .hint{color:#8aa1b4;font-size:13px;line-height:1.5;margin:8px 0 0}
 .badge{display:inline-block;font-size:12px;border:1px solid #6a5a2a;color:#ffd27a;border-radius:8px;padding:2px 7px}
 section[hidden]{display:none}
+/* khách đăng ký trên web */
+#khBox{padding:0;overflow:hidden;border:2px solid #2b4a63}#khBox.cho{border-color:#ffb02e}#khBox.gui{border-color:#19c9bf}
+#khBox .hd{padding:12px 14px;background:#12293c}#khBox.cho .hd{background:#6b4208}#khBox.gui .hd{background:#0b5a5e}
+#khTil{font-size:14px;font-weight:700}#khDs{display:grid;gap:10px;padding:12px}#khDs:empty{display:none}#khMsg{margin:0;padding:12px 14px}#khMsg:empty{display:none}
+.kh{background:#13293d;border:1px solid #26465f;border-left:5px solid var(--m);border-radius:12px;padding:12px}.kh .ai{font-size:18px;font-weight:700;overflow-wrap:anywhere}.kh a{color:#a9d3ea;font-weight:600;text-decoration:none}
+.kh .ct{color:#9db4c6;font-size:13px;margin-top:6px;line-height:1.7}.kh .pm{display:inline-block;background:var(--m);color:#08131d;font-weight:700;border-radius:9px;padding:0 9px;margin-right:6px}
+.kh .nut{display:grid;gap:8px;margin-top:10px}.kh .duyet{background:#ffae2b;border-color:#ffdc94;color:#2b1800}.kh .chinh{background:#0fb3ac;border-color:#6fded6;color:#fff}.kh .ly{color:#ffd27a;font-size:13px;line-height:1.45;margin-top:8px}.kh .ly:empty{display:none}
 </style></head><body>
 <h1><img src="icon.png" alt="">Tạo key Win Pro 2027<span class="sp"></span><button class="small" id="lockBtn" hidden>🔒 Khoá</button></h1>
 
@@ -93,6 +100,7 @@ section[hidden]{display:none}
 
 <!-- 3. Tạo key -->
 <section id="vMain" hidden>
+  <div class="card" id="khBox"><div class="hd"><b>🌐 Khách đăng ký trên web<br><span id="khTil"></span></b><button class="small" id="khMoi">Cập nhật</button></div><div class="msg" id="khMsg"></div><div id="khDs"></div></div>
   <div class="card" id="tbBox">
     <div class="hd"><b id="tbTil">🔔 Báo khi có khách đăng ký</b><button class="small" id="tbTat" hidden>Tắt</button></div>
     <button class="again gui" id="tbBat">Bật thông báo</button>
@@ -135,7 +143,7 @@ section[hidden]{display:none}
   </div>
 </section>
 
-<p class="ban">Bản web 31/12/2026 lần 5 · 10 phần mềm</p>
+<p class="ban">Bản web 31/12/2026 lần 6 · 10 phần mềm</p>
 
 <script>
 'use strict';
@@ -149,7 +157,7 @@ const enc = new TextEncoder();
 const b64u = buf => { let s = ''; for (const b of new Uint8Array(buf)) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } } };
-let signKey = null, melKey = null, lockT = null, type = 'trial', days = 7;
+let kh = null, khCho = {}, signKey = null, melKey = null, lockT = null, type = 'trial', days = 7;
 
 function show(v) { for (const id of ['vSetup', 'vLock', 'vMain']) $(id).hidden = id !== v; $('lockBtn').hidden = v !== 'vMain'; }
 function say(el, t, ok) { $(el).className = 'msg ' + (ok ? 'ok' : 'err'); $(el).textContent = t; }
@@ -174,7 +182,7 @@ async function openBlob(blob, pw) {
   return k;
 }
 function poke() { clearTimeout(lockT); lockT = setTimeout(lock, LOCK_MS); }
-function lock() { signKey = melKey = null; clearTimeout(lockT); $('pw2').value = ''; $('lockMsg').textContent = ''; show(store.get(LS_BLOB) ? 'vLock' : 'vSetup'); }
+function lock() { signKey = melKey = null; kh = null; khCho = {}; $('khDs').textContent = ''; $('khTil').textContent = ''; clearTimeout(lockT); $('pw2').value = ''; $('lockMsg').textContent = ''; show(store.get(LS_BLOB) ? 'vLock' : 'vSetup'); }
 document.addEventListener('visibilitychange', () => { if (document.hidden && signKey) { clearTimeout(lockT); lockT = setTimeout(lock, LOCK_MS); } });
 ['click', 'input', 'touchstart'].forEach(e => document.addEventListener(e, () => { if (signKey) poke(); }, { passive: true }));
 
@@ -196,7 +204,7 @@ $('pw1').onkeydown = e => { if (e.key === 'Enter') $('setupGo').click(); };
 $('pw2').onkeydown = e => { if (e.key === 'Enter') $('unlockGo').click(); };
 $('reset').onclick = () => { if (!confirm('Nạp lại khoá? Mã nạp khoá cũ trên điện thoại sẽ bị xoá (sổ key đã tạo vẫn giữ).')) return; try { localStorage.removeItem(LS_BLOB); } catch {} lock(); };
 $('lockBtn').onclick = lock;
-function enterMain() { show('vMain'); poke(); renderList(); veTb(); }
+function enterMain() { show('vMain'); poke(); renderList(); veTb(); taiKh(); }
 
 // ── tạo key (cùng dạng với công cụ trên máy tính) ──
 const MID = /^WSP-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/;
@@ -346,8 +354,8 @@ async function goiHop(m, o) {
 }
 async function hopKhoa(m) {   // khoá gửi và khoá mã hoá, sinh từ mã ghép
   const goc = await crypto.subtle.importKey('raw', unb64u(m[2]), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), hm = async t => new Uint8Array(await crypto.subtle.sign('HMAC', goc, enc.encode(t)));
-  const aes = await crypto.subtle.importKey('raw', await hm('ma-hoa'), 'AES-GCM', false, ['encrypt']);
-  return { k: b64u(await hm('gui')), dong: async (ma, o) => { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, enc.encode(JSON.stringify(o)))), b = new Uint8Array(12 + c.length); b.set(iv); b.set(c, 12); return [[...(await hm(ma)).slice(0, 12)].map(x => x.toString(16).padStart(2, '0')).join(''), b64u(b)]; } };
+  const aes = await crypto.subtle.importKey('raw', await hm('ma-hoa'), 'AES-GCM', false, ['encrypt', 'decrypt']);
+  return { k: b64u(await hm('gui')), maDs: [...(await hm('dk-ds')).slice(0, 12)].map(x => x.toString(16).padStart(2, '0')).join(''), mo: async d => { const b = unb64u(d); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, aes, b.slice(12)))); }, dong: async (ma, o) => { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, enc.encode(JSON.stringify(o)))), b = new Uint8Array(12 + c.length); b.set(iv); b.set(c, 12); return [[...(await hm(ma)).slice(0, 12)].map(x => x.toString(16).padStart(2, '0')).join(''), b64u(b)]; } };
 }
 async function guiKey() {
   const m = tachGhep(store.get(LS_GHEP)); if (!m) { $('ghep').hidden = !$('ghep').hidden; return; }
@@ -370,7 +378,8 @@ $('luuGhep').onclick = async () => {
   const t = $('maGhep').value.replace(/\s+/g, ''); if (!tachGhep(t)) return say('guiMsg', 'Mã ghép không đúng dạng, phải bắt đầu bằng WSPGD1.');
   if (!store.set(LS_GHEP, t)) return say('guiMsg', 'Không lưu được vào máy (Safari đang ở chế độ riêng tư?).');
   store.set(LS_LOG, JSON.stringify(readLog().map(({ g, ...r }) => r)));   // ghép máy mới thì gửi lại hết, máy tính tự bỏ key trùng
-  $('maGhep').value = ''; $('ghep').hidden = true; renderList(); await guiKey();
+  store.set(LS_DOC, ''); try { await caches.delete('km'); } catch {}
+  $('maGhep').value = ''; $('ghep').hidden = true; renderList(); await guiKey(); taiKh();
 };
 // ── Thông báo nổi: có khách đăng ký trên web thì máy tính báo tới điện thoại này (31/12/2026) ──
 // Điện thoại tự tạo cặp khoá gửi, đưa địa chỉ nhận cho máy tính qua hộp thư (đã mã hoá). iPhone chỉ cho phép khi mở từ biểu tượng ngoài màn hình chính, iOS 16.4 trở lên.
@@ -383,7 +392,7 @@ async function veTb() {
 }
 $('tbBat').onclick = async () => {
   if (!coTb()) return say('tbMsg', /iPhone|iPad/.test(navigator.userAgent) ? 'Mở trang bằng biểu tượng ngoài màn hình chính thì mới bật được. Chưa có: mở Safari, bấm Chia sẻ, Thêm vào MH chính. Cần iOS 16.4 trở lên.' : 'Trình duyệt này không hỗ trợ thông báo.');
-  $('tbBat').disabled = true; say('tbMsg', 'Đang bật…', true);
+  $('tbBat').disabled = true; say('tbMsg', 'Đang bật…', true); try { await swMoi(); } catch {}
   try {
     if (await Notification.requestPermission() !== 'granted') throw new Error('Điện thoại đang chặn thông báo. Vào Cài đặt, Thông báo, chọn Tạo key Win Pro rồi bật Cho phép thông báo.');
     if (!tachGhep(store.get(LS_GHEP))) await guiTb({ may: maMay() });
@@ -397,6 +406,53 @@ $('tbBat').onclick = async () => {
 $('tbTat').onclick = async () => {
   try { const r = await navigator.serviceWorker.getRegistration(), s = r && await r.pushManager.getSubscription(); if (s) await s.unsubscribe(); store.set(LS_TB, ''); say('tbMsg', 'Đã tắt thông báo.', true); await guiTb({ may: maMay(), tat: 1 }).catch(() => {}); } catch (e) { say('tbMsg', e.message); } veTb();
 };
+// ── Khách đăng ký trên web (31/12/2026) ── Máy tính để danh sách đã mã hoá ở hộp thư, trang này đọc về. Duyệt ở đây là gửi lệnh: máy tính kiểm (đã có key, đã dùng thử, từng thu hồi…) rồi mới tạo key.
+// Mã đọc hộp thư (LS_DOC) máy tính gửi kèm trong thông báo, sw.js cất vào bộ nhớ 'km'. Chưa có thì xin, nên phải bật thông báo trước.
+const LS_DOC = 'wspPhoneDoc', MIEN_PHI = ['melody', 'stem'], NHOM_ZALO = 'https://zalo.me/g/ilxcey68fr3faeu0khyk';
+let khTai = null, khXin = 0, khHen = null;
+async function swMoi() { const r = await navigator.serviceWorker.register('sw.js'); try { await r.update(); } catch {} for (let i = 0; i < 50 && (r.installing || r.waiting || !r.active); i++) await new Promise(x => setTimeout(x, 200)); return r; }
+async function maDoc() { let n = store.get(LS_DOC); if (!n) try { const c = await (await caches.open('km')).match('doc'); if (c) { n = await c.text(); store.set(LS_DOC, n); } } catch {} return n || ''; }
+const guiLenh = async (ma, o) => { const m = tachGhep(store.get(LS_GHEP)), h = await hopKhoa(m); await goiHop(m, { k: h.k, v: 'gui', ds: [await h.dong(ma, o)] }); };
+const taiKh = () => (khTai = khTai || (async () => {
+  const m = tachGhep(store.get(LS_GHEP)); if (!m) return say('khMsg', 'Chưa ghép với máy tính. Làm phần Mã ghép ở dưới, rồi bật thông báo.');
+  const n = await maDoc();
+  if (!n) {
+    let bat = false; try { bat = coTb() && Notification.permission === 'granted' && !!store.get(LS_TB); } catch {}
+    if (!bat) return say('khMsg', 'Chạm Bật thông báo ở dưới để khách đăng ký hiện ở đây.');
+    if (Date.now() - khXin > 90000) { khXin = Date.now(); say('khMsg', 'Đang nối với máy tính…', true); try { await swMoi(); await guiLenh('xin|' + maMay(), { xin: maMay() }); } catch { khXin = 0; return say('khMsg', 'Chưa nối được, kiểm tra mạng rồi chạm Cập nhật.'); } }
+    return say('khMsg', 'Đang nối với máy tính. KeyMaker đang mở thì khoảng 30 giây nữa khách hiện ở đây. Chờ lâu không thấy: tắt rồi bật lại thông báo.', true);
+  }
+  try {
+    const h = await hopKhoa(m), r = (await goiHop(m, { k: n, v: 'nhan' })).ds.find(x => x[0] === h.maDs); if ($('vMain').hidden) return;
+    kh = r ? await h.mo(r[1]) : null; say('khMsg', kh ? (kh.con ? 'Còn ' + kh.con + ' khách nữa, xem trên máy tính.' : '') : 'Máy tính chưa gửi danh sách. Mở KeyMaker rồi chờ khoảng 30 giây.', true); veKh();
+  } catch (e) { if (/ghép lại/.test(e.message)) { store.set(LS_DOC, ''); try { await caches.delete('km'); } catch {} } say('khMsg', 'Chưa tải được danh sách khách, kiểm tra mạng rồi chạm Cập nhật.'); }
+})().finally(() => { khTai = null; clearTimeout(khHen); if (!$('vMain').hidden && !document.hidden) khHen = setTimeout(taiKh, Object.values(khCho).some(c => !c.lau) || !store.get(LS_DOC) ? 6000 : 20000); }));
+function tinKhach(x) {   // giống soanTin của công cụ máy tính
+  const p = noiDung(x.key), thu = p.t === 'trial', d = Math.max(1, +p.d || 3), pm = p.sp === 'melody' ? 'Win Melody Pro' : p.v === 2 ? p.pm.map(tenDu).join(' + ') : 'Combo 3 Win Pro', han7 = new Date(p.iat + 7 * 86400000);
+  return 'Chào ' + x.ten + ', key ' + (thu ? 'dùng thử ' + d + ' ngày ' : '') + pm + ' của bạn đây:\n\n' + x.key + '\n\nCách dùng:\n1. Mở phần mềm trên đúng máy có mã ' + x.ma + '.\n2. Chép cả đoạn key ở trên, dán vào ô nhập key rồi bấm Kích hoạt.\n\n'
+    + (thu ? 'Key dùng ' + d + ' ngày tính từ lúc kích hoạt, chỉ chạy trên máy này.' + (han7 > Date.now() ? ' Nhớ kích hoạt trước ngày ' + han7.toLocaleDateString('vi-VN') + '.' : '') : 'Key dùng vĩnh viễn, chỉ chạy trên máy này.')
+    + '\n\n' + x.ten + ' sử dụng nhớ feedback ý kiến để mình cải thiện chất lượng app, nhớ là đừng thoát nhóm để nhận những phiên bản cập nhật mới nhất về sau.';
+}
+function veKh() {
+  const tat = (kh && kh.ds) || []; for (const i of Object.keys(khCho)) { const x = tat.find(y => y.id === i), c = khCho[i]; if (!x || (c.v === 'duyet' && (x.key || (x.lyLuc || 0) !== c.ly))) delete khCho[i]; else c.lau = Date.now() - c.luc > 90000; }
+  const ds = tat.filter(x => !(khCho[x.id] && khCho[x.id].v === 'bo')), cho = ds.filter(x => !x.key).length + (kh && kh.con || 0), gui = ds.filter(x => x.key).length;
+  $('khBox').className = 'card' + (cho ? ' cho' : gui ? ' gui' : ''); $('khTil').textContent = !kh ? '' : [cho && cho + ' chờ duyệt', gui && gui + ' chờ gửi Zalo'].filter(Boolean).join(' · ') || 'Chưa có khách mới'; $('khDs').textContent = '';
+  for (const x of ds) {
+    const d = the('div', 'kh'), ai = the('div', 'ai', x.ten + ' '), g = the('a', '', x.sdt), ct = the('div', 'ct'), nut = the('div', 'nut'), c = khCho[x.id], them = (chu, lam, cls) => { const b = the('button', cls, chu); b.onclick = () => lam(b); nut.append(b); return b; };
+    d.style.setProperty('--m', MAU[x.pm]); g.href = 'tel:' + x.sdt; ai.append(g); ct.append(the('span', 'pm', tenDu(x.pm)), (x.key ? '✓ Đã có key · ' : '') + x.ma + ' · ' + new Date(x.luc).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }));
+    const lenh = async (v, b) => { b.disabled = true; try { await guiLenh('lenh|' + x.id + '|' + v, { lenh: { id: x.id, v, luc: Date.now() } }); khCho[x.id] = { v, luc: Date.now(), ly: x.lyLuc || 0 }; veKh(); clearTimeout(khHen); khHen = setTimeout(taiKh, 6000); } catch { b.disabled = false; say('khMsg', 'Chưa gửi được, kiểm tra mạng rồi chạm lại.'); } };
+    if (x.key) {
+      them('Chép tin và mở nhóm Zalo', async b => { if (!await copy(tinKhach(x))) return void (b.textContent = 'Không chép được, chạm lại'); b.textContent = '✓ Đã chép, dán vào nhóm rồi gửi'; if (!window.open(NHOM_ZALO, '_blank')) location.href = NHOM_ZALO; }, 'chinh'); them('Đã gửi xong', b => lenh('bo', b));
+    } else {
+      const b = them(c && !c.lau ? 'Đang chờ máy tính tạo key…' : 'Duyệt, tạo key ' + (MIEN_PHI.includes(x.pm) ? 'vĩnh viễn' : 'thử 7 ngày'), y => lenh('duyet', y), 'duyet'); b.disabled = !!(c && !c.lau);
+      them('Bỏ qua', y => { if (confirm('Bỏ qua đăng ký của ' + x.ten + '? Muốn cấp lại thì khách phải đăng ký lại.')) lenh('bo', y); });
+    }
+    d.append(ai, ct, nut, the('div', 'ly', x.key ? '' : c && c.lau ? 'Máy tính chưa trả lời. Lệnh vẫn còn đó, mở KeyMaker là tự chạy.' : !c && x.ly ? 'Máy tính chưa tạo key: ' + x.ly : '')); $('khDs').append(d);
+  }
+}
+$('khMoi').onclick = () => { say('khMsg', 'Đang tải…', true); taiKh(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('vMain').hidden) taiKh(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', () => { if (!$('vMain').hidden) { clearTimeout(khHen); khHen = setTimeout(taiKh, 1500); } });
 lock();
 </script>
 </body></html>
