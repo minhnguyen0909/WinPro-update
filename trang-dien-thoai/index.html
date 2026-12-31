@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; worker-src 'self'">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tạo key Win Pro"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#07131f"><meta name="robots" content="noindex,nofollow">
@@ -11,7 +11,7 @@
   WinStudioPro — TRANG TẠO KEY TRÊN ĐIỆN THOẠI (iPhone / Android). Trang này KHÔNG chứa khoá: khoá điện thoại được nạp 1 lần
   bằng "mã nạp khoá" (công cụ tạo key trên máy tính → 📱 Điện thoại), mã này đã mã hoá bằng mật khẩu của admin
   (PBKDF2-SHA256 310 000 vòng + AES-256-GCM). Trang chỉ lưu mã đã mã hoá trong máy; mỗi lần mở phải nhập mật khẩu.
-  Chỉ gửi đi một thứ, khi bấm "Gửi key về máy tính": key và tên khách ĐÃ MÃ HOÁ, tới hộp thư Google của admin (mã ghép WSPGD1 lấy từ công cụ trên máy tính). Key ký bằng Ed25519 (WebCrypto, iOS 17 trở lên) — app WinStudioPro 2.0.11 trở lên nhận.
+  Chỉ gửi đi khi bấm nút, tới hộp thư Google của admin (mã ghép WSPGD1 lấy từ công cụ trên máy tính), ĐÃ MÃ HOÁ: "Gửi key về máy tính" gửi key và tên khách; "Bật thông báo" gửi địa chỉ nhận thông báo của điện thoại này. Key ký bằng Ed25519 (WebCrypto, iOS 17 trở lên) — app WinStudioPro 2.0.11 trở lên nhận.
 -->
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -93,6 +93,11 @@ section[hidden]{display:none}
 
 <!-- 3. Tạo key -->
 <section id="vMain" hidden>
+  <div class="card" id="tbBox">
+    <div class="hd"><b id="tbTil">🔔 Báo khi có khách đăng ký</b><button class="small" id="tbTat" hidden>Tắt</button></div>
+    <button class="again gui" id="tbBat">Bật thông báo</button>
+    <div class="msg" id="tbMsg"></div>
+  </div>
   <div class="card">
     <span class="lb">Mã máy của khách</span>
     <div class="row"><input id="mid" placeholder="WSP-XXXX-XXXX-XXXX" maxlength="40" spellcheck="false" autocapitalize="characters" autocomplete="off"><button id="pasteMid">Dán</button></div>
@@ -130,7 +135,7 @@ section[hidden]{display:none}
   </div>
 </section>
 
-<p class="ban">Bản web 31/12/2026 lần 4 · 10 phần mềm</p>
+<p class="ban">Bản web 31/12/2026 lần 5 · 10 phần mềm</p>
 
 <script>
 'use strict';
@@ -191,7 +196,7 @@ $('pw1').onkeydown = e => { if (e.key === 'Enter') $('setupGo').click(); };
 $('pw2').onkeydown = e => { if (e.key === 'Enter') $('unlockGo').click(); };
 $('reset').onclick = () => { if (!confirm('Nạp lại khoá? Mã nạp khoá cũ trên điện thoại sẽ bị xoá (sổ key đã tạo vẫn giữ).')) return; try { localStorage.removeItem(LS_BLOB); } catch {} lock(); };
 $('lockBtn').onclick = lock;
-function enterMain() { show('vMain'); poke(); renderList(); }
+function enterMain() { show('vMain'); poke(); renderList(); veTb(); }
 
 // ── tạo key (cùng dạng với công cụ trên máy tính) ──
 const MID = /^WSP-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/;
@@ -339,19 +344,20 @@ async function goiHop(m, o) {
   try { r = JSON.parse(r); } catch { throw new Error('Hộp thư Google không trả lời đúng, xem lại phần ghép trên máy tính.'); }
   if (!r.ok) throw new Error(r.loi === 'day' ? 'Hộp thư đầy: mở công cụ tạo key trên máy tính để nhận bớt rồi gửi lại.' : r.loi === 'ban' ? 'Hộp thư đang bận, bấm lại sau vài giây.' : 'Mã ghép không còn đúng, ghép lại với máy tính.'); return r;
 }
+async function hopKhoa(m) {   // khoá gửi và khoá mã hoá, sinh từ mã ghép
+  const goc = await crypto.subtle.importKey('raw', unb64u(m[2]), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), hm = async t => new Uint8Array(await crypto.subtle.sign('HMAC', goc, enc.encode(t)));
+  const aes = await crypto.subtle.importKey('raw', await hm('ma-hoa'), 'AES-GCM', false, ['encrypt']);
+  return { k: b64u(await hm('gui')), dong: async (ma, o) => { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, enc.encode(JSON.stringify(o)))), b = new Uint8Array(12 + c.length); b.set(iv); b.set(c, 12); return [[...(await hm(ma)).slice(0, 12)].map(x => x.toString(16).padStart(2, '0')).join(''), b64u(b)]; } };
+}
 async function guiKey() {
   const m = tachGhep(store.get(LS_GHEP)); if (!m) { $('ghep').hidden = !$('ghep').hidden; return; }
   const cho = readLog().filter(r => !r.g); if (!cho.length) return say('guiMsg', readLog().length ? '✓ Mọi key đã gửi rồi.' : 'Chưa có key nào để gửi.', true);
   $('gui').disabled = true; say('guiMsg', 'Đang gửi…', true);
   try {
-    const goc = await crypto.subtle.importKey('raw', unb64u(m[2]), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), hm = async t => new Uint8Array(await crypto.subtle.sign('HMAC', goc, enc.encode(t)));
-    const k = b64u(await hm('gui')), aes = await crypto.subtle.importKey('raw', await hm('ma-hoa'), 'AES-GCM', false, ['encrypt']);
+    const h = await hopKhoa(m), k = h.k;
     for (let i = 0; i < cho.length; i += 20) {
       const lo = cho.slice(i, i + 20), ds = [];
-      for (const { g, ...r } of lo) {
-        const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, enc.encode(JSON.stringify(r)))), b = new Uint8Array(12 + c.length); b.set(iv); b.set(c, 12);
-        ds.push([[...(await hm('key|' + r.key)).slice(0, 12)].map(x => x.toString(16).padStart(2, '0')).join(''), b64u(b)]);
-      }
+      for (const { g, ...r } of lo) ds.push(await h.dong('key|' + r.key, r));
       await goiHop(m, { k, v: 'gui', ds });
       const da = new Set(lo.map(r => r.key)); store.set(LS_LOG, JSON.stringify(readLog().map(r => (da.has(r.key) ? { ...r, g: 1 } : r)))); renderList();
     }
@@ -365,6 +371,31 @@ $('luuGhep').onclick = async () => {
   if (!store.set(LS_GHEP, t)) return say('guiMsg', 'Không lưu được vào máy (Safari đang ở chế độ riêng tư?).');
   store.set(LS_LOG, JSON.stringify(readLog().map(({ g, ...r }) => r)));   // ghép máy mới thì gửi lại hết, máy tính tự bỏ key trùng
   $('maGhep').value = ''; $('ghep').hidden = true; renderList(); await guiKey();
+};
+// ── Thông báo nổi: có khách đăng ký trên web thì máy tính báo tới điện thoại này (31/12/2026) ──
+// Điện thoại tự tạo cặp khoá gửi, đưa địa chỉ nhận cho máy tính qua hộp thư (đã mã hoá). iPhone chỉ cho phép khi mở từ biểu tượng ngoài màn hình chính, iOS 16.4 trở lên.
+const LS_TB = 'wspPhoneTb', LS_MAY = 'wspPhoneMay', coTb = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const maMay = () => { let m = store.get(LS_MAY); if (!m) { m = b64u(crypto.getRandomValues(new Uint8Array(12))); store.set(LS_MAY, m); } return m; };
+async function guiTb(o) { const m = tachGhep(store.get(LS_GHEP)); if (!m) { $('ghep').hidden = false; $('ghep').scrollIntoView({ block: 'center' }); throw new Error('Chưa ghép với máy tính. Làm phần Mã ghép ở dưới trước, rồi bật lại.'); } const h = await hopKhoa(m); await goiHop(m, { k: h.k, v: 'gui', ds: [await h.dong('tb|' + o.may + '|' + Date.now(), { tb: { ...o, luc: Date.now() } })] }); }
+async function veTb() {
+  let on = false; if (coTb() && store.get(LS_TB) && Notification.permission === 'granted') try { const r = await navigator.serviceWorker.getRegistration(); on = !!(r && await r.pushManager.getSubscription()); } catch {}
+  $('tbTil').textContent = on ? '🔔 Thông báo khách mới: đang bật' : '🔔 Báo khi có khách đăng ký'; $('tbBat').hidden = on; $('tbTat').hidden = !on;
+}
+$('tbBat').onclick = async () => {
+  if (!coTb()) return say('tbMsg', /iPhone|iPad/.test(navigator.userAgent) ? 'Mở trang bằng biểu tượng ngoài màn hình chính thì mới bật được. Chưa có: mở Safari, bấm Chia sẻ, Thêm vào MH chính. Cần iOS 16.4 trở lên.' : 'Trình duyệt này không hỗ trợ thông báo.');
+  $('tbBat').disabled = true; say('tbMsg', 'Đang bật…', true);
+  try {
+    if (await Notification.requestPermission() !== 'granted') throw new Error('Điện thoại đang chặn thông báo. Vào Cài đặt, Thông báo, chọn Tạo key Win Pro rồi bật Cho phép thông báo.');
+    if (!tachGhep(store.get(LS_GHEP))) await guiTb({ may: maMay() });
+    await navigator.serviceWorker.register('sw.js'); const r = await navigator.serviceWorker.ready, cu = await r.pushManager.getSubscription(); if (cu) await cu.unsubscribe();
+    const c = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']), v = await crypto.subtle.exportKey('jwk', c.privateKey);
+    const s = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: await crypto.subtle.exportKey('raw', c.publicKey) });
+    try { await guiTb({ may: maMay(), e: s.endpoint, p: b64u(s.getKey('p256dh')), a: b64u(s.getKey('auth')), v: { kty: 'EC', crv: 'P-256', x: v.x, y: v.y, d: v.d } }); } catch (e) { await s.unsubscribe(); throw e; }
+    store.set(LS_TB, '1'); say('tbMsg', '✓ Đã gửi cho máy tính. KeyMaker đang mở thì khoảng 30 giây nữa điện thoại hiện thông báo “Đã bật thông báo”.', true);
+  } catch (e) { say('tbMsg', e.message); } finally { $('tbBat').disabled = false; veTb(); }
+};
+$('tbTat').onclick = async () => {
+  try { const r = await navigator.serviceWorker.getRegistration(), s = r && await r.pushManager.getSubscription(); if (s) await s.unsubscribe(); store.set(LS_TB, ''); say('tbMsg', 'Đã tắt thông báo.', true); await guiTb({ may: maMay(), tat: 1 }).catch(() => {}); } catch (e) { say('tbMsg', e.message); } veTb();
 };
 lock();
 </script>
