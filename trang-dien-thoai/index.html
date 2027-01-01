@@ -100,7 +100,7 @@ section[hidden]{display:none}
 
 <!-- 3. Tạo key -->
 <section id="vMain" hidden>
-  <div class="card" id="khBox"><div class="hd"><b>🌐 Khách đăng ký trên web<br><span id="khTil"></span></b><button class="small" id="khMoi">Cập nhật</button></div><div class="msg" id="khMsg"></div><div id="khDs"></div></div>
+  <div class="card" id="khBox"><div class="hd"><b>🌐 Khách đăng ký trên web<br><span id="khTil"></span></b><button class="small" id="khMoi">Cập nhật</button></div><div class="g2" style="margin:12px 12px 0"><button id="linkDk">🔗 Chép link đăng ký</button><button id="moDk">Mở trang</button></div><div class="msg" id="khMsg"></div><div id="khDs"></div></div>
   <div class="card" id="tbBox">
     <div class="hd"><b id="tbTil">🔔 Báo khi có khách đăng ký</b><button class="small" id="tbTat" hidden>Tắt</button></div>
     <button class="again gui" id="tbBat">Bật thông báo</button>
@@ -111,10 +111,10 @@ section[hidden]{display:none}
     <div class="row"><input id="mid" placeholder="WSP-XXXX-XXXX-XXXX" maxlength="40" spellcheck="false" autocapitalize="characters" autocomplete="off"><button id="pasteMid">Dán</button></div>
     <button class="again" id="chepForm">📝 Chép form cho khách</button>
     <span class="lb">Cấp bản quyền cho</span>
-    <div class="g2"><button class="small" data-q="all">Cả 9</button><button class="small" data-q="">Bỏ tick</button></div>
+    <div class="g2"><button class="small" data-q="all"></button><button class="small" data-q="">Bỏ tick</button></div>
     <div class="nhom">Win Pro<button data-q="pro">Chọn cả 3</button></div><div class="pms" id="gPro"></div>
-    <div class="nhom">Win Auto<button data-q="auto">Chọn cả 5</button></div><div class="pms" id="gAuto"></div>
-    <div class="nhom">Tặng, cần key</div><div class="pms" id="gMel"></div>
+    <div class="nhom">Win Auto<button data-q="auto"></button></div><div class="pms" id="gAuto"></div>
+    <div class="nhom">Win AI và phần mềm tặng</div><div class="pms" id="gMel"></div>
     <p class="hint" id="pmTil"></p>
     <span class="lb">Thời hạn</span>
     <div class="g2"><button data-t="trial" class="on">Dùng thử</button><button data-t="perm">Vĩnh viễn</button></div>
@@ -143,7 +143,7 @@ section[hidden]{display:none}
   </div>
 </section>
 
-<p class="ban">Bản web 31/12/2026 lần 8 · 10 phần mềm</p>
+<p class="ban">Bản web 02/01/2027 · <span id="soPm"></span> phần mềm</p>
 
 <script>
 'use strict';
@@ -209,27 +209,32 @@ function enterMain() { show('vMain'); poke(); renderList(); veTb(); taiKh(); }
 // ── tạo key (cùng dạng với công cụ trên máy tính) ──
 const MID = /^WSP-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/;
 // Mã phần mềm, thứ tự và quy tắc phải khớp main.js của công cụ trên máy tính (mã đã cố định, không đổi)
-const PRO = ['live', 'studio', 'video'], AUTO = ['care', 'share', 'zalo', 'yt', 'edit'], CHIN = [...PRO, ...AUTO], TAT_CA = [...CHIN, 'stem'];
-const TEN = { live: 'Win Live', studio: 'Win Studio', video: 'Win Video', care: 'Auto Care', share: 'Auto Share', zalo: 'Auto Zalo', yt: 'YT Live', edit: 'Edit Video', up: 'Đăng Video (cũ)', stem: 'Win Stem AI', melody: 'Win Melody Pro' };
+// <phan-mem> danh-sach-phan-mem\dong-bo.mjs tự ghi, đừng sửa tay
+const PRO = ['live', 'studio', 'video'], AUTO = ['care', 'share', 'zalo', 'yt', 'edit'], AI = ['lip'], TANG = ['stem'], MIEN_PHI = ['stem', 'melody'], SAP = ['yt', 'lip'];
+const CHIN = [...PRO, ...AUTO, ...AI.filter(x => !SAP.includes(x))], TAT_CA = [...PRO, ...AUTO, ...AI, ...TANG];
+const TEN = { live: 'Win Live', studio: 'Win Studio', video: 'Win Video', care: 'Auto Care', share: 'Auto Share', zalo: 'Auto Zalo', yt: 'Auto Streaming', edit: 'Edit Video', lip: 'Win Lip Sync AI', stem: 'Win Stem AI', melody: 'Win Melody Pro', up: 'Đăng Video (cũ)' };
+const MAU = { live: '#ff5a66', studio: '#1fd0c3', video: '#9b8cff', care: '#6fd66f', share: '#ff8ac0', zalo: '#4d9bff', yt: '#ffd23f', edit: '#d9b48a', lip: '#ffb55e', stem: '#b6e34a', melody: '#f5994f', up: '#7fdcff' };
+const LOC_PM = { live: /win\s*live/i, studio: /win\s*studio/i, video: /win\s*(?:đăng\s*|dang\s*)?video/i, care: /auto\s*care/i, share: /auto\s*share/i, zalo: /auto\s*zalo/i, yt: /auto\s*stream(?:ing)?|yt\s*live|youtube\s*live/i, edit: /edit\s*video/i, lip: /lip\s*-?\s*sync/i, stem: /stem\s*ai|win\s*stem/i, melody: /win\s*melody|melody\s*pro/i };
+const TAT_PM = { live: /(?<!yt\s*|youtube\s*)live/i, studio: /studio/i, video: /^\s*(?:đăng\s*|dang\s*)?video(?:\s*pro)?\s*$/i, care: /care/i, share: /share/i, zalo: /zalo/i, yt: /(?<!live\s*)stream/i, edit: /edit/i, lip: /lip\s*-?\s*sync|nhép/i, stem: /stem/i, melody: /melody/i };
+// </phan-mem>
 const TEN_PM = { ...TEN, live: 'Live', studio: 'Studio', video: 'Video' };
-const MAU = { live: '#ff5a66', studio: '#1fd0c3', video: '#9b8cff', care: '#6fd66f', share: '#ff8ac0', zalo: '#4d9bff', yt: '#ffd23f', edit: '#d9b48a', up: '#7fdcff', stem: '#b6e34a', melody: '#f5994f' };
 const GOI = { m1: [1, 30], m7: [7, 213], m15: [15, 456] };   // [số tháng, số ngày]: chỉ khi tick riêng nhóm Win Auto, app Win Pro không hiểu gói tháng
 const typeText = (t, d, pm, g) => (t === 'perm' ? 'Vĩnh viễn' : g ? 'Gói ' + g + ' tháng' : 'Thử ' + d + ' ngày') + (pm ? ' · ' + pm.map(x => TEN_PM[x]).join(' + ') : '');
 let tick = new Set();
-const coPro = () => [...PRO, 'stem'].some(x => tick.has(x)), laCombo = () => tick.size === 3 && PRO.every(x => tick.has(x));
+const coPro = () => [...PRO, ...AI, 'stem'].some(x => tick.has(x)), laCombo = () => tick.size === 3 && PRO.every(x => tick.has(x));
 function veO(box, ids) {
   $(box).textContent = '';
   for (const i of ids) {
     // Melody có key riêng nên không tick chung với phần mềm khác
     const on = tick.has(i), b = document.createElement('button'), o = document.createElement('i');
-    o.textContent = on ? '✓' : ''; b.append(o, TEN[i]); b.dataset.pm = i; b.className = on ? 'on' : ''; b.style.setProperty('--m', MAU[i]);
+    o.textContent = on ? '✓' : ''; b.append(o, TEN[i] + (SAP.includes(i) ? ' (sắp ra mắt)' : '')); b.dataset.pm = i; b.className = on ? 'on' : ''; b.style.setProperty('--m', MAU[i]);
     b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', on);
     b.onclick = () => { if (on) tick.delete(i); else { if (i === 'melody') tick.clear(); else tick.delete('melody'); tick.add(i); } syncPm(); }; $(box).append(b);
   }
 }
 let laMel = false, laStem = false;
 function syncPm() {
-  veO('gPro', PRO); veO('gAuto', AUTO); veO('gMel', ['stem', 'melody']);
+  veO('gPro', PRO); veO('gAuto', AUTO); veO('gMel', [...AI, 'stem', 'melody']);
   const mel = tick.has('melody'), khoaThang = coPro() || mel; if (mel) type = 'perm'; else if (laMel || (khoaThang && GOI[type])) type = 'trial'; laMel = mel; const stem = tick.size === 1 && tick.has('stem'); if (stem !== laStem) { laStem = stem; if (!mel) type = stem ? 'perm' : 'trial'; }   // bỏ tick Melody thì về Dùng thử, khỏi lỡ tay cấp vĩnh viễn
   document.querySelectorAll('[data-t]').forEach(b => { b.disabled = GOI[b.dataset.t] ? khoaThang : mel && b.dataset.t !== 'perm'; });
   const can = [['live', 'Win Live 2.0.45'], ['studio', 'Win Studio 1.0.0'], ['video', 'Win Video 1.6.0'], ['stem', 'Win Stem AI 1.1.0']].filter(x => tick.has(x[0])).map(x => x[1]);
@@ -244,6 +249,7 @@ function syncHan() {
   const d = GOI[type] ? GOI[type][1] : days, ok = d >= 1 && (GOI[type] || d <= 365);
   $('hanTil').textContent = type === 'perm' ? 'Dùng mãi trên máy có mã này.' : ok ? 'Kích hoạt hôm nay thì dùng tới ' + new Date(Date.now() + d * 86400000).toLocaleDateString('vi-VN') + '. Phải kích hoạt trong 7 ngày kể từ lúc tạo key.' : 'Nhập số ngày từ 1 đến 365';
 }
+document.querySelector('[data-q=auto]').textContent = 'Chọn cả ' + AUTO.length; document.querySelector('[data-q=all]').textContent = 'Cả ' + CHIN.length; $('soPm').textContent = Object.keys(LOC_PM).length;
 document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { tick = new Set({ pro: PRO, auto: AUTO, all: CHIN }[b.dataset.q] || []); syncPm(); });
 const nameInKey = (name, phone) => (phone ? (name ? name + ' - ' : '') + phone : name).slice(0, 60);
 document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { type = b.dataset.t; syncHan(); });
@@ -258,10 +264,10 @@ function docTin(t) {
   const g = k => { const m = new RegExp(DAU + '(?:' + k + ')[ \\t]*:[ \\t]*(\\S.*)$', 'im').exec(t); return m ? m[1].trim() : ''; }, co = x => x && !/^không có$/i.test(x);
   const ma = [...new Set((t.match(/W[SV]P(?:-[0-9A-Z]{4}){3}(?![0-9A-Z-])/gi) || []).map(x => x.toUpperCase()).filter(x => !/XXXX-XXXX/.test(x)))], SO = /(?<!\d)(?:\+?84|0)(?:[ .-]?\d){9}(?!\d)/, dt = SO.exec(g(SDT_)) || SO.exec(t);
   const than = t.replace(new RegExp(DAU + '(?:' + TEN_ + '|' + SDT_ + '|Email|Dùng để|Phần mềm thu âm|Các phần mềm|Nhận tin ưu đãi)[ \\t]*:.*$', 'gim'), '');   // tìm tên phần mềm ngoài các dòng khai báo
-  const LOC = { live: /win\s*live/i, studio: /win\s*studio/i, video: /win\s*(?:đăng\s*|dang\s*)?video/i, care: /auto\s*care/i, share: /auto\s*share/i, zalo: /auto\s*zalo/i, yt: /yt\s*live|youtube\s*live/i, edit: /edit\s*video/i, stem: /stem\s*ai|win\s*stem/i, melody: /win\s*melody|melody\s*pro/i };
+  const LOC = { ...LOC_PM };
   for (const x of Object.keys(TEN)) if (!LOC[x] && !['combo', 'wvp', 'up'].includes(x)) LOC[x] = new RegExp(TEN[x].replace(/[^\p{L}\p{N}\s]/gu, '\\$&').replace(/\s+/g, '\\s*'), 'i');   // phần mềm thêm sau này: tự nhận theo tên trong TEN
   // dòng "Phần mềm: …" của form: khách hay ghi tắt (Live, Melody, Zalo…) nên nhận cả tên ngắn
-  const o = g('Phần mềm|Phan mem|Tên phần mềm'), TAT = { live: /(?<!yt\s*|youtube\s*)live/i, studio: /studio/i, video: /^\s*(?:đăng\s*|dang\s*)?video(?:\s*pro)?\s*$/i, care: /care/i, share: /share/i, zalo: /zalo/i, stem: /stem/i, melody: /melody/i };
+  const o = g('Phần mềm|Phan mem|Tên phần mềm'), TAT = TAT_PM;
   const ds = Object.keys(LOC).filter(x => LOC[x].test(than) || (o && TAT[x] && TAT[x].test(o)) || (/combo/i.test(than) && ['live', 'studio', 'video'].includes(x))), ten = g(TEN_).slice(0, 40);
   return { mid: ma[0] || '', ma, ten: /\p{L}/u.test(ten) ? ten : '', sdt: dt ? dt[0].replace(/[^\d+]/g, '') : '', note: [['Email', g('Email')], ['Dùng để', g('Dùng để')], ['Thu âm bằng', g('Phần mềm thu âm')], ['Nhận tin', g('Nhận tin ưu đãi')]].filter(x => co(x[1])).map(x => x.join(': ')).join(' · ').slice(0, 220),
     pm: ds.length === 1 ? ds[0] : '', ds, mua: /(?<!\p{L})(?:mua|chuyển khoản|đã ck)(?!\p{L})/iu.test(than), dai: /vĩnh viễn|vinh vien|(?<!\p{L})gói(?!\p{L})|\d+\s*tháng/iu.test(than) };
@@ -272,7 +278,7 @@ const conThieu = k => [[k.ds.length, 'Tên phần mềm'], [k.ten, 'Tên'], [k.s
 function formKhach(k) {
   const co = k || { ds: [], ten: '', sdt: '', mid: '' };
   return 'Chào ' + (co.ten || 'bạn') + ', ' + (k ? 'thông tin nhận key còn thiếu: ' + conThieu(k).join(', ') + '.' : 'để nhận key Win Pro 2027:') + '\nBạn chép mẫu dưới đây, điền đủ 4 dòng rồi gửi lại giúp mình nhé.\n\nPhần mềm: ' + co.ds.map(tenDu).join(' + ') + '\nTên: ' + co.ten + '\nSĐT: ' + co.sdt + '\nMã máy: ' + co.mid
-    + '\n\n• Các phần mềm: ' + [...CHIN, 'stem', 'melody'].map(tenDu).join(', ') + '.\n• Cách lấy mã máy: mở phần mềm, ở chỗ nhập key bấm nút chép mã máy, rồi dán vào. Mã bắt đầu bằng WSP-';
+    + '\n\n• Các phần mềm: ' + [...CHIN, 'stem', 'melody'].filter(x => !SAP.includes(x)).map(tenDu).join(', ') + '.\n• Cách lấy mã máy: mở phần mềm, ở chỗ nhập key bấm nút chép mã máy, rồi dán vào. Mã bắt đầu bằng WSP-';
 }
 let ghiChuTin = '';
 let tinThieu = null;
@@ -412,7 +418,7 @@ $('tbTat').onclick = async () => {
 };
 // ── Khách đăng ký trên web (31/12/2026) ── Máy tính để danh sách đã mã hoá ở hộp thư, trang này đọc về. Duyệt ở đây là gửi lệnh: máy tính kiểm (đã có key, đã dùng thử, từng thu hồi…) rồi mới tạo key.
 // Mã đọc hộp thư (LS_DOC) máy tính gửi kèm trong thông báo, sw.js cất vào bộ nhớ 'km'. Chưa có thì xin, nên phải bật thông báo trước.
-const LS_DOC = 'wspPhoneDoc', MIEN_PHI = ['melody', 'stem'], NHOM_ZALO = 'https://zalo.me/g/ilxcey68fr3faeu0khyk';
+const LS_DOC = 'wspPhoneDoc', NHOM_ZALO = 'https://zalo.me/g/ilxcey68fr3faeu0khyk';
 let khTai = null, khXin = 0, khHen = null;
 async function swMoi() { const r = await navigator.serviceWorker.register('sw.js'); try { await r.update(); } catch {} for (let i = 0; i < 50 && (r.installing || r.waiting || !r.active); i++) await new Promise(x => setTimeout(x, 200)); return r; }
 async function maDoc() { let n = store.get(LS_DOC); if (!n) try { const c = await (await caches.open('km')).match('doc'); if (c) { n = await c.text(); store.set(LS_DOC, n); } } catch {} return n || ''; }
@@ -451,6 +457,7 @@ function gopKh() {   // khách máy tính đưa + khách còn trong hộp thư �
   return ds.filter(x => !(da[x.id] && da[x.id].b) && (x.key || !ds.some(y => y.ma === x.ma && y.pm === x.pm && y.luc > x.luc))).sort((a, b) => !!a.key - !!b.key || a.luc - b.luc);   // khách gửi lại thì giữ lần mới nhất, như máy tính
 }
 async function taoKh(x) {   // cùng quy tắc với máy tính: phần mềm phát miễn phí thì vĩnh viễn, phần mềm bán chỉ thử 7 ngày, mỗi máy một lần
+  if (SAP.includes(x.pm)) throw new Error(tenDu(x.pm) + ' chưa ra mắt nên không tạo key tự động. Vẫn muốn cấp để thử thì điền ở phần tạo key bên dưới.');
   const free = MIEN_PHI.includes(x.pm), cu = readLog().filter(r => r.mid === x.ma).map(r => ({ k: r.key, p: noiDung(r.key) })).filter(({ p }) => (p.sp === 'melody' ? ['melody'] : p.v === 2 && Array.isArray(p.pm) ? p.pm : PRO).includes(x.pm) && !(p.t === 'perm' && p.sp !== 'melody' && !(p.v === 2 && Array.isArray(p.pm) && p.pm.every(y => MIEN_PHI.includes(y))))), con = cu.filter(({ p }) => p.t === 'perm' || Date.now() < p.iat + Math.max(1, +p.d || 3) * 86400000).pop();
   let key = con && con.k;
   if (!key) {
@@ -484,6 +491,8 @@ function veKh() {
     d.append(ai, ct, nut, the('div', 'ly', x.key ? '' : khLy[x.id] ? khLy[x.id] : c && c.lau ? 'Máy tính chưa trả lời. Lệnh vẫn còn đó, mở KeyMaker là tự chạy.' : !c && x.ly ? 'Máy tính chưa tạo key: ' + x.ly : '')); $('khDs').append(d);
   }
 }
+const LINK_DK = 'https://win.ai.vn/dang-ky-key.html';
+$('linkDk').onclick = async () => { $('linkDk').textContent = await copy(LINK_DK) ? '✓ Đã chép link' : 'Không chép được, chạm lại'; setTimeout(() => $('linkDk').textContent = '🔗 Chép link đăng ký', 1500); }; $('moDk').onclick = () => { if (!window.open(LINK_DK, '_blank')) location.href = LINK_DK; };
 $('khMoi').onclick = () => { say('khMsg', 'Đang tải…', true); taiKh(); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('vMain').hidden) taiKh(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', () => { if (!$('vMain').hidden) { clearTimeout(khHen); khHen = setTimeout(taiKh, 1500); } });
