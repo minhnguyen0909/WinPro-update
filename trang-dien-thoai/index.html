@@ -143,7 +143,7 @@ section[hidden]{display:none}
   </div>
 </section>
 
-<p class="ban">Bản web 31/12/2026 lần 7 · 10 phần mềm</p>
+<p class="ban">Bản web 31/12/2026 lần 8 · 10 phần mềm</p>
 
 <script>
 'use strict';
@@ -451,7 +451,7 @@ function gopKh() {   // khách máy tính đưa + khách còn trong hộp thư �
   return ds.filter(x => !(da[x.id] && da[x.id].b) && (x.key || !ds.some(y => y.ma === x.ma && y.pm === x.pm && y.luc > x.luc))).sort((a, b) => !!a.key - !!b.key || a.luc - b.luc);   // khách gửi lại thì giữ lần mới nhất, như máy tính
 }
 async function taoKh(x) {   // cùng quy tắc với máy tính: phần mềm phát miễn phí thì vĩnh viễn, phần mềm bán chỉ thử 7 ngày, mỗi máy một lần
-  const free = MIEN_PHI.includes(x.pm), cu = readLog().filter(r => r.mid === x.ma).map(r => ({ k: r.key, p: noiDung(r.key) })).filter(({ p }) => (p.sp === 'melody' ? ['melody'] : p.v === 2 && Array.isArray(p.pm) ? p.pm : PRO).includes(x.pm)), con = cu.filter(({ p }) => p.t === 'perm' || Date.now() < p.iat + Math.max(1, +p.d || 3) * 86400000).pop();
+  const free = MIEN_PHI.includes(x.pm), cu = readLog().filter(r => r.mid === x.ma).map(r => ({ k: r.key, p: noiDung(r.key) })).filter(({ p }) => (p.sp === 'melody' ? ['melody'] : p.v === 2 && Array.isArray(p.pm) ? p.pm : PRO).includes(x.pm) && !(p.t === 'perm' && p.sp !== 'melody' && !(p.v === 2 && Array.isArray(p.pm) && p.pm.every(y => MIEN_PHI.includes(y))))), con = cu.filter(({ p }) => p.t === 'perm' || Date.now() < p.iat + Math.max(1, +p.d || 3) * 86400000).pop();
   let key = con && con.k;
   if (!key) {
     const h = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(x.ma + '|' + x.pm))), so = unb64u(goi.so || ''); let co = !free && cu.length > 0; for (let i = 0; i + 4 <= so.length && !co; i += 4) co = so[i] === h[0] && so[i + 1] === h[1] && so[i + 2] === h[2] && so[i + 3] === h[3];
